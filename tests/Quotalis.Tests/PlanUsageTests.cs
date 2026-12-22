@@ -304,61 +304,6 @@ public class LegacyClaudeStopHookTests
     }
 }
 
-public class CodexStopHookTests
-{
-    private static readonly DateTimeOffset Now = new(2026, 10, 17, 12, 25, 0, TimeSpan.Zero);
-
-    private static string Rollout(TimeSpan age, params string[] limits)
-    {
-        var path = Path.Combine(TestData.TempDirectory(), "rollout.jsonl");
-        var lines = new List<string> { $$$"""{"timestamp":"{{{(Now - age).ToString("o")}}}","type":"session_meta","payload":{}}""" };
-        lines.AddRange(limits.Select((l, i) => $$$"""{"timestamp":"{{{(Now - age + TimeSpan.FromSeconds(i + 1)).ToString("o")}}}","type":"event_msg","payload":{"type":"token_count","rate_limits":{{{l}}}}}"""));
-        File.WriteAllLines(path, lines);
-        return path;
-    }
-
-    private static string Input(string transcript, bool active = false) =>
-        $$$"""{"session_id":"s1","transcript_path":{{{System.Text.Json.JsonSerializer.Serialize(transcript)}}},"stop_hook_active":{{{(active ? "true" : "false")}}}}""";
-
-    private static string Limits(string id, double five, double week) =>
-        $$$"""{"limit_id":"{{{id}}}","primary":{"used_percent":{{{five}}},"window_minutes":300,"resets_at":{{{Now.AddHours(2).ToUnixTimeSeconds()}}}},"secondary":{"used_percent":{{{week}}},"window_minutes":10080,"resets_at":{{{Now.AddDays(3).ToUnixTimeSeconds()}}}},"plan_type":"plus"}""";
-
-    [Fact]
-    public void Reports_the_latest_codex_snapshot_with_the_numbers_filled_in()
-    {
-        var path = Rollout(TimeSpan.FromMinutes(5), Limits("codex", 4, 1), Limits("codex", 18.4, 40.6), Limits("codex_other", 90, 90));
-
-        var (reason, why) = CodexStopHook.Decide(Input(path), null, Now, @"C:\Apps\Quotalis.exe");
-
-        Assert.Equal("due", why);
-        Assert.Contains("`🔵 Usage: Codex 5h 18% · wk 41%`", reason);
-        Assert.Contains("--quotalis-calibrate", reason);
-        Assert.DoesNotContain("Tokenz", reason);
-    }
-
-    [Fact]
-    public void Missing_or_reset_windows_show_dashes()
-    {
-        var reset = $$$"""{"limit_id":"codex","primary":{"used_percent":30,"window_minutes":300,"resets_at":{{{Now.AddMinutes(-1).ToUnixTimeSeconds()}}}}}""";
-
-        Assert.Contains("5h -- · wk --", CodexStopHook.Decide(Input(Rollout(TimeSpan.FromMinutes(5), reset)), null, Now, "Quotalis.exe").Reason);
-        Assert.Contains("5h -- · wk --", CodexStopHook.Decide(Input(Rollout(TimeSpan.FromMinutes(5))), null, Now, "Quotalis.exe").Reason);
-    }
-
-    [Fact]
-    public void Stays_quiet_when_a_report_is_not_needed()
-    {
-        var path = Rollout(TimeSpan.FromMinutes(5), Limits("codex", 4, 1));
-
-        Assert.Null(CodexStopHook.Decide(Input(path, active: true), null, Now, "Quotalis.exe").Reason);
-        Assert.Null(CodexStopHook.Decide(Input(path), Now.AddSeconds(-10), Now, "Quotalis.exe").Reason);
-        Assert.NotNull(CodexStopHook.Decide(Input(path), Now.AddMinutes(-1), Now, "Quotalis.exe").Reason);
-        Assert.Null(CodexStopHook.Decide(Input(Rollout(TimeSpan.FromMinutes(1), Limits("codex", 4, 1))), null, Now, "Quotalis.exe").Reason);
-        Assert.Null(CodexStopHook.Decide(Input(Path.Combine(TestData.TempDirectory(), "missing.jsonl")), null, Now, "Quotalis.exe").Reason);
-        Assert.Null(CodexStopHook.Decide("{", null, Now, "Quotalis.exe").Reason);
-    }
-}
-
 public class HookInstallerTests
 {
     private const string Dev = @"C:\src\Quotalis\bin\Debug\Quotalis.exe";
@@ -386,10 +331,9 @@ public class HookInstallerTests
         Assert.Contains("--quotalis-statusline", claudeText);
         Assert.Contains("other.sh", claudeText);
         Assert.Contains("opus", claudeText);
-        Assert.Contains("--quotalis-codex-stop-hook", File.ReadAllText(codex));
-
+        Assert.False(File.Exists(codex));
         HookInstaller.Connect(claude, codex, Installed);
-        Assert.Single(System.Text.RegularExpressions.Regex.Matches(File.ReadAllText(codex), "--quotalis-codex-stop-hook"));
+        Assert.False(File.Exists(codex));
     }
 
     [Fact]
@@ -409,14 +353,26 @@ public class HookInstallerTests
         var claudeText = File.ReadAllText(claude);
         Assert.DoesNotContain("Programs", claudeText);
         Assert.Contains("Debug", claudeText);
-        Assert.DoesNotContain("--quotalis-codex-stop-hook", File.ReadAllText(codex));
+        Assert.False(File.Exists(codex));
     }
 
-    [Fact]
-    public void The_Codex_command_starts_with_the_PowerShell_call_operator()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Installation_removes_only_the_retired_Codex_commands(bool connect)
     {
-        // Codex runs hooks through powershell.exe -Command, where a leading quoted path is a parse error.
-        Assert.Equal($"& \"{Installed}\" --quotalis-codex-stop-hook", HookInstaller.CodexCommandFor(Installed));
+        var dir = TestData.TempDirectory();
+        var claude = Path.Combine(dir, "settings.json");
+        var codex = Path.Combine(dir, "hooks.json");
+        File.WriteAllText(codex, """
+            {"hooks":{"Stop":[{"hooks":[{"command":"Quotalis.exe --quotalis-codex-stop-hook"},
+                {"command":"other.sh"}]},{"hooks":[{"command":"Claudex.exe --claudex-codex-stop-hook"}]}]}}
+            """);
+        if (connect) HookInstaller.Connect(claude, codex, Installed);
+        else HookInstaller.Repoint(claude, codex, Installed);
+        var saved = File.ReadAllText(codex);
+        Assert.Contains("other.sh", saved);
+        Assert.DoesNotContain("codex-stop-hook", saved);
     }
 
     [Fact]
@@ -456,10 +412,8 @@ public class HookInstallerTests
         var codexText = File.ReadAllText(codex);
         Assert.DoesNotContain("Claudex", claudeText + codexText);
         Assert.Contains("--quotalis-statusline", claudeText);
-        Assert.Single(System.Text.RegularExpressions.Regex.Matches(codexText, "--quotalis-codex-stop-hook"));
-        Assert.Equal(HookInstaller.CodexCommandFor(Installed),
-            System.Text.Json.Nodes.JsonNode.Parse(codexText)!["hooks"]!["Stop"]![0]!["hooks"]![0]!["command"]!.GetValue<string>());
-        Assert.Contains("Quotalis usage check", codexText);
+        Assert.DoesNotContain("codex-stop-hook", codexText);
+        Assert.DoesNotContain("Stop", codexText);
         Assert.False(File.Exists(untouched));   // nothing to point, nothing added
     }
 }

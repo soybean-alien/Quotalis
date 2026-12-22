@@ -6,14 +6,11 @@ namespace Quotalis;
 
 /// <summary>
 /// <c>Quotalis.exe --quotalis-calibrate ...</c> (see <see cref="PlanCalibration"/>), which writes only the plan usage
-/// file the running island watches plus a one-line log, and <c>Quotalis.exe --quotalis-codex-stop-hook</c>
-/// (see <see cref="CodexStopHook"/>), which writes only its trace. All run before any UI or single-instance setup.
+/// file the running island watches plus a one-line log.
 /// </summary>
 internal static class CalibrationCommand
 {
     private static string LogFile => AppPaths.CalibrationLog;
-
-    private static string CodexHookTrace => AppPaths.CodexHookTrace;
 
     public static bool IsCalibrate(string[] args) => LegacyNames.HasArgument(args, PlanCalibration.Argument);
 
@@ -98,61 +95,6 @@ internal static class CalibrationCommand
     /// removes its entries), so an entry left behind in Claude Code's settings never blocks a turn or costs a model call.
     /// </summary>
     public static int StopHook() => 0;
-
-    public static int CodexStop()
-    {
-        string? reason = null;
-        string why;
-        var now = DateTimeOffset.UtcNow;
-        var lastReport = LastReport();
-        try
-        {
-            (reason, why) = CodexStopHook.Decide(StatusLineBridge.ReadInput(), lastReport, now, Environment.ProcessPath ?? "Quotalis.exe");
-        }
-        catch (Exception ex)
-        {
-            why = $"error: {ex.GetType().Name}"; // never break the session
-        }
-
-        try
-        {
-            Directory.CreateDirectory(AppPaths.Shared);
-            File.WriteAllText(CodexHookTrace, new JsonObject
-            {
-                ["at"] = now.ToString("o"),
-                ["blocked"] = reason is not null,
-                ["why"] = why,
-                ["reported_at"] = (reason is not null ? now : lastReport)?.ToString("o"),
-            }.ToJsonString());
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-        }
-
-        if (reason is not null)
-        {
-            Console.OutputEncoding = System.Text.Encoding.UTF8;
-            Console.WriteLine(CodexStopHook.Output(reason));
-        }
-
-        return 0;
-    }
-
-    private static DateTimeOffset? LastReport()
-    {
-        try
-        {
-            return File.Exists(CodexHookTrace)
-                && JsonNode.Parse(File.ReadAllText(CodexHookTrace))?["reported_at"]?.GetValue<string>() is { } raw
-                && DateTimeOffset.TryParse(raw, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.AssumeUniversal, out var at)
-                ? at
-                : null;
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Text.Json.JsonException or InvalidOperationException)
-        {
-            return null;
-        }
-    }
 
     private static JsonObject? Window(PlanWindow? w) => w is null ? null : new JsonObject { ["percent"] = w.UsedPercent, ["resets_at"] = w.ResetsAt.ToString("o") };
 

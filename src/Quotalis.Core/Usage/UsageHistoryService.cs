@@ -23,13 +23,32 @@ public sealed class UsageHistoryService
     private readonly TimeZoneInfo _zone;
     private readonly Dictionary<(DateOnly Day, AiProviderKind Provider), UsageAccumulator> _cache = [];
     private readonly object _gate = new();
+    private readonly OpenAiPriceCatalog? _catalog;
 
     public UsageHistoryService(UsageDatabase db, ModelPricingService pricing, TimeProvider? time = null, TimeZoneInfo? zone = null)
+        : this(db, pricing, time, zone, null) { }
+
+    internal UsageHistoryService(UsageDatabase db, ModelPricingService pricing, TimeProvider? time,
+        TimeZoneInfo? zone, Func<Task<string>>? download)
     {
         _db = db;
         _pricing = pricing;
         _time = time ?? TimeProvider.System;
         _zone = zone ?? TimeZoneInfo.Local;
+        if (pricing.CatalogPath is { } path)
+            _catalog = new OpenAiPriceCatalog(path, pricing, ApplyPrices, download);
+    }
+
+    internal Task PendingPriceRefresh => _catalog?.Pending ?? Task.CompletedTask;
+
+    private void ApplyPrices(Dictionary<string, ModelPrice> prices)
+    {
+        lock (_gate)
+        {
+            _pricing.AddPublishedPrices(prices);
+            _cache.Clear();
+        }
+        Reprice();
     }
 
     /// <summary>Raised after new events changed at least one day. Carries the affected days.</summary>
@@ -212,7 +231,7 @@ public sealed class UsageHistoryService
 
     private UsageAccumulator LoadAccumulator(DateOnly day, AiProviderKind provider)
     {
-        var accumulator = new UsageAccumulator(_pricing);
+        var accumulator = new UsageAccumulator(_pricing, _catalog);
         foreach (var e in _db.GetEvents(provider, day))
         {
             accumulator.Add(e);
@@ -243,9 +262,12 @@ internal sealed class UsageAccumulator
     private bool _unpriced;
     private UsageEvent? _latest;
 
-    public UsageAccumulator(ModelPricingService pricing)
+    private readonly OpenAiPriceCatalog? _catalog;
+
+    public UsageAccumulator(ModelPricingService pricing, OpenAiPriceCatalog? catalog = null)
     {
         _pricing = pricing;
+        _catalog = catalog;
     }
 
     public void Add(UsageEvent e)
@@ -260,6 +282,8 @@ internal sealed class UsageAccumulator
         else
         {
             _unpriced = true;
+            if (e.Provider == AiProviderKind.Codex && !string.IsNullOrWhiteSpace(e.Model))
+                _catalog?.RequestRefresh(e.Model);
         }
 
         if (!string.IsNullOrEmpty(e.SessionId))

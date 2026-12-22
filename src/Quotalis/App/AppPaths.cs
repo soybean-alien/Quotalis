@@ -22,7 +22,6 @@ internal static class AppPaths
 
     public static string CalibrationLog => Path.Combine(Shared, "calibration-log.jsonl");
 
-    public static string CodexHookTrace => Path.Combine(Shared, "codex-stop-hook-last.json");
 
     /// <summary>Codex's newest 5-hour and weekly readings, published for other programs (Claudex Mini).</summary>
     public static string CodexPlan => Path.Combine(Shared, "codex-plan.json");
@@ -37,7 +36,7 @@ internal static class AppPaths
     public static string GeminiLimitLog => Path.Combine(Shared, "gemini-limit-log.jsonl");
 
     /// <summary>The names that moved from <see cref="Root"/> to <see cref="Shared"/> in 0.5.10.</summary>
-    public static readonly string[] SharedFiles = ["claude-plan.json", "calibration-log.jsonl", "stop-hook-last.json", "codex-stop-hook-last.json", "pricing.json"];
+    public static readonly string[] SharedFiles = ["claude-plan.json", "calibration-log.jsonl", "stop-hook-last.json", "pricing.json"];
 
     /// <summary>
     /// Where older copies of the shared files may sit: the old data folder, and the private AppData of any packaged app

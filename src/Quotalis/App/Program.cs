@@ -8,6 +8,9 @@ public static class Program
     [STAThread]
     private static int Main(string[] args)
     {
+        // Older Codex sessions can retain the command until they close.
+        if (CalibrationCommand.IsCodexStopHook(args)) return 0;
+
         // Before anything reads or writes data: the installed copy brings over the folders of Claudex, this app's name
         // before 0.7.0. A development build leaves them alone, so it can't take them from an installed Claudex.
         if (AppUpdater.IsInstalledCopy)
@@ -21,16 +24,9 @@ public static class Program
             return StatusLineBridge.Run();
         }
 
-        // Plan usage from the Claude desktop app's usage card: the Stop hook, and the calibration it asks Claude to run;
-        // and Codex's Stop hook, which reports that session's exact limits.
         if (CalibrationCommand.IsStopHook(args))
         {
             return CalibrationCommand.StopHook();
-        }
-
-        if (CalibrationCommand.IsCodexStopHook(args))
-        {
-            return CalibrationCommand.CodexStop();
         }
 
         // Codex history from a ChatGPT profile export, for days before Quotalis tracked Codex locally.
