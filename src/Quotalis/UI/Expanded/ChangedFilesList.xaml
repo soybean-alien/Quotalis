@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A project's uncommitted files: a small "Uncommitted changes (N)" line with an arrow, open by default; a click folds
+     down every path git lists (letter: M modified, A added, D deleted, R renamed, U conflict, ? untracked). -->
+<UserControl
+    x:Class="Quotalis.UI.Expanded.ChangedFilesList"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:git="using:Quotalis.Core.Git">
+
+    <StackPanel x:Name="Root" Visibility="Collapsed">
+        <Button x:Name="Header" Style="{StaticResource IslandRowButtonStyle}" Height="24" Padding="10,0" Margin="-10,0"
+                HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Click="OnToggle">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+                <FontIcon x:Name="Arrow" Glyph="&#xE76C;" FontSize="9" Style="{StaticResource IconTextStyle}"
+                          Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" />
+                <TextBlock x:Name="Title" Style="{StaticResource FineTextStyle}" VerticalAlignment="Center" />
+            </StackPanel>
+        </Button>
+        <ItemsControl x:Name="FileList" Visibility="Collapsed" IsTabStop="False" Margin="15,0,0,4">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="git:GitChangedFile">
+                    <Grid ColumnSpacing="8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="12" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="{x:Bind Code}" Style="{StaticResource FineTextStyle}" FontWeight="SemiBold"
+                                   Foreground="{StaticResource CriticalBrush}" />
+                        <TextBlock Grid.Column="1" Text="{x:Bind Path}" Style="{StaticResource FineTextStyle}"
+                                   TextTrimming="CharacterEllipsis" ToolTipService.ToolTip="{x:Bind Path}" />
+                    </Grid>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+    </StackPanel>
+</UserControl>
