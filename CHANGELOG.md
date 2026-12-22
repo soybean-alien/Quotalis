@@ -4,6 +4,10 @@ All notable changes to Quotalis (called Claudex before 0.7.0) are documented her
 
 ## [Unreleased]
 
+## [0.10.3] - 2026-12-22
+
+### Changed
+
 - Retired the Codex Stop hook. Both installer paths clean up old registrations, and existing sessions can continue tracking usage silently through local files.
 - Quotalis fetches OpenAI’s public Standard prices for unpriced Codex models, caches them locally and recalculates eligible usage history. Manual overrides take priority.
 
