@@ -118,6 +118,18 @@ public sealed class ModelPricingService
     private static readonly Regex DateSuffix = new(@"^-\d{4}-?\d{2}-?\d{2}(-|$)", RegexOptions.Compiled);
 
     private readonly Dictionary<string, ModelPrice> _overrides;
+    private readonly Dictionary<string, ModelPrice> _downloaded = new(StringComparer.OrdinalIgnoreCase);
+    internal string? CatalogPath { get; private init; }
+
+    internal void AddPublishedPrices(Dictionary<string, ModelPrice> prices)
+    {
+        lock (_gate)
+        {
+            foreach (var (id, price) in prices)
+                _downloaded[id] = price;
+            _cache.Clear();
+        }
+    }
     private readonly Dictionary<string, ModelPrice?> _cache = new(StringComparer.OrdinalIgnoreCase);
     private readonly object _gate = new();
 
@@ -131,21 +143,25 @@ public sealed class ModelPricingService
     /// <summary>Loads <c>pricing.json</c> if it exists; a broken file falls back to built-in prices.</summary>
     public static ModelPricingService Load(string? overridesPath)
     {
-        if (overridesPath is null || !File.Exists(overridesPath))
+        if (overridesPath is null)
         {
             return new ModelPricingService();
         }
 
+        PricingOverrides? overrides = null;
         try
         {
-            var overrides = JsonSerializer.Deserialize(File.ReadAllText(overridesPath), CoreJsonContext.Default.PricingOverrides);
-            return new ModelPricingService(overrides);
+            if (File.Exists(overridesPath))
+                overrides = JsonSerializer.Deserialize(File.ReadAllText(overridesPath), CoreJsonContext.Default.PricingOverrides);
         }
         catch (Exception ex)
         {
             Log.Warn("pricing", "pricing.json could not be read; using built-in prices", ex: ex);
-            return new ModelPricingService();
         }
+        return new ModelPricingService(overrides)
+        {
+            CatalogPath = Path.Combine(Path.GetDirectoryName(overridesPath) ?? "", "openai-prices.json")
+        };
     }
 
     public ModelPrice? FindPrice(string? model)
@@ -241,7 +257,11 @@ public sealed class ModelPricingService
             }
         }
 
-        return best;
+        if (best is not null) return best;
+        if (_downloaded.TryGetValue(normalized, out var published)) return published;
+        foreach (var (id, rate) in _downloaded)
+            if (MatchesPrefix(normalized, id)) return rate;
+        return null;
     }
 
     private static bool MatchesPrefix(string model, string prefix)

@@ -5,9 +5,8 @@ namespace Quotalis.Core.Plan;
 
 /// <summary>
 /// <c>Quotalis.exe --quotalis-hooks connect|disconnect</c>, run by the installer and uninstaller.
-/// Connect points every Quotalis entry (status line, Codex Stop hook) at this executable, wherever an earlier
-/// copy put them, and adds the ones that are missing; a status line the user set up themselves is left alone.
-/// It also removes the Claude Stop hook of versions before 0.5.14 (see <see cref="LegacyClaudeStopHook"/>).
+/// Connect sets up the Claude status line. Both install paths retire Codex reporting hooks.
+/// The passive Codex reader needs no hook.
 /// Disconnect removes only the entries that run this executable, so a development
 /// build's hooks survive uninstalling the installed copy. Other settings and hooks are never touched, and
 /// each file is backed up before it is written (see <see cref="ClaudeStatusLineSetup"/>).
@@ -15,11 +14,6 @@ namespace Quotalis.Core.Plan;
 public static class HookInstaller
 {
     public const string Argument = "--quotalis-hooks";
-
-    /// <summary>What Codex shows while the Stop hook runs; Claudex's own wording is renamed when the hook is re-pointed.</summary>
-    private const string StatusMessage = "Quotalis usage check";
-
-    private const string LegacyStatusMessage = "Claudex usage check";
 
     public static string CodexHooksPath(string? codexHome = null)
     {
@@ -32,12 +26,6 @@ public static class HookInstaller
         return Path.Combine(dir, "hooks.json");
     }
 
-    /// <summary>
-    /// Codex on Windows runs hooks as <c>powershell.exe -Command</c>, which reads a leading quoted path as a string and
-    /// fails to parse; the call operator <c>&amp;</c> makes PowerShell run it.
-    /// </summary>
-    public static string CodexCommandFor(string executable) => $"& \"{executable}\" {CodexStopHook.Argument}";
-
     public static void Connect(string claudeSettings, string codexHooks, string executable)
     {
         if (Repoint(claudeSettings, executable) is not null)
@@ -46,30 +34,42 @@ public static class HookInstaller
             ClaudeStatusLineSetup.Connect(claudeSettings, executable);
         }
 
-        var codex = Repoint(codexHooks, executable) ?? throw new JsonException("hooks.json is not readable");
-        if (!StopCommands(codex).Any(c => IsOurs(c, CodexStopHook.Argument)))
-        {
-            Directory.CreateDirectory(Path.GetDirectoryName(codexHooks)!);
-            AddStopHook(codex, new JsonObject
-            {
-                ["type"] = "command",
-                ["command"] = CodexCommandFor(executable),
-                ["timeout"] = 30,
-                ["statusMessage"] = StatusMessage,
-            });
-            ClaudeStatusLineSetup.Write(codexHooks, codex);
-        }
+        RemoveCodexReports(codexHooks);
     }
 
-    /// <summary>
-    /// Points the entries that already exist (under either name, see <see cref="LegacyNames"/>) at this executable and
-    /// adds nothing. Every install runs it, so a status line or Codex hook set up by Claudex keeps working after the
-    /// rename moves the program, also when the "connect" task was not chosen.
-    /// </summary>
     public static void Repoint(string claudeSettings, string codexHooks, string executable)
     {
         Repoint(claudeSettings, executable);
-        Repoint(codexHooks, executable);
+        RemoveCodexReports(codexHooks);
+    }
+
+    private static void RemoveCodexReports(string path)
+    {
+        JsonObject? root;
+        try
+        {
+            root = ClaudeStatusLineSetup.ReadSettings(path);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
+        {
+            return;
+        }
+
+        if (root?["hooks"] is not JsonObject hooks || hooks["Stop"] is not JsonArray stop) return;
+        var changed = false;
+        foreach (var group in stop.OfType<JsonObject>().ToList())
+        {
+            if (group["hooks"] is not JsonArray commands) continue;
+            var before = commands.Count;
+            foreach (var item in commands.OfType<JsonObject>().Where(h => IsOurs(Command(h), CodexStopHook.Argument)).ToList())
+                commands.Remove(item);
+            if (before == commands.Count) continue;
+            changed = true;
+            if (commands.Count == 0) stop.Remove(group);
+        }
+        if (!changed) return;
+        if (stop.Count == 0) hooks.Remove("Stop");
+        ClaudeStatusLineSetup.Write(path, root);
     }
 
     public static void Disconnect(string claudeSettings, string codexHooks, string executable)
@@ -151,20 +151,6 @@ public static class HookInstaller
             changed |= Set(statusLine, ClaudeStatusLineSetup.CommandFor(executable));
         }
 
-        foreach (var hook in StopHooks(root))
-        {
-            var command = Command(hook);
-            if (IsOurs(command, CodexStopHook.Argument))
-            {
-                changed |= Set(hook, CodexCommandFor(executable));
-                if (hook["statusMessage"] is JsonValue label && label.GetValueKind() == JsonValueKind.String && label.GetValue<string>() == LegacyStatusMessage)
-                {
-                    hook["statusMessage"] = StatusMessage;
-                    changed = true;
-                }
-            }
-        }
-
         if (changed)
         {
             ClaudeStatusLineSetup.Write(path, root);
@@ -183,22 +169,6 @@ public static class HookInstaller
         hook["command"] = command;
         return true;
     }
-
-    private static void AddStopHook(JsonObject root, JsonObject hook)
-    {
-        var hooks = root["hooks"] as JsonObject ?? new JsonObject();
-        var stop = hooks["Stop"] as JsonArray ?? new JsonArray();
-        stop.Add(new JsonObject { ["hooks"] = new JsonArray(hook) });
-        hooks["Stop"] = stop;
-        root["hooks"] = hooks;
-    }
-
-    private static IEnumerable<JsonObject> StopHooks(JsonObject root) =>
-        (root["hooks"]?["Stop"] as JsonArray ?? [])
-            .SelectMany(group => group?["hooks"] as JsonArray ?? [])
-            .OfType<JsonObject>();
-
-    private static IEnumerable<string?> StopCommands(JsonObject root) => StopHooks(root).Select(Command);
 
     private static bool IsOurs(string? command, string argument) =>
         command is not null && LegacyNames.HasArgument(command.Split(' ', StringSplitOptions.RemoveEmptyEntries), argument);

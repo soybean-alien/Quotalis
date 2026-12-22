@@ -49,7 +49,7 @@ RestartApplications=no
 [Tasks]
 Name: "desktopicon"; Description: "Create a desktop shortcut"
 Name: "autostart"; Description: "Start Quotalis when I sign in"
-Name: "hooks"; Description: "Connect Claude Code and Codex usage (status line and Codex Stop hook)"
+Name: "hooks"; Description: "Connect the Claude Code status line"
 
 [InstallDelete]
 ; Claudex (before 0.7.0): its program folder and shortcuts. Its data folders move over when Quotalis first starts.
@@ -74,7 +74,7 @@ Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: 
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueName: "Claudex"; Flags: deletevalue
 
 [Run]
-; Points the Claude Code status line and the Codex Stop hook at this copy (adding them if missing), and removes the Claude Stop hook of versions before 0.5.14.
+; Both installation paths remove obsolete Codex reporting hooks.
 Filename: "{app}\Quotalis.exe"; Parameters: "--quotalis-hooks connect"; Flags: runhidden waituntilterminated; Tasks: hooks
 ; Without that task: still points entries that already exist (also Claudex's) at this copy, adding none.
 Filename: "{app}\Quotalis.exe"; Parameters: "--quotalis-hooks repoint"; Flags: runhidden waituntilterminated; Tasks: not hooks
