@@ -417,6 +417,53 @@ public sealed class GitService : IDisposable
         }
     }
 
+    /// <summary>
+    /// Moves changes a tool makes again and again (regenerated stats, line-ending churn, generated files) out of the
+    /// counts and into <see cref="GitRepoStatus.RoutineFiles"/>. Each git call is optional: one that fails just
+    /// leaves its rule out, so a file is never hidden on a guess.
+    /// </summary>
+    private static async Task<GitRepoStatus> SortRoutineChangesAsync(string git, string root, GitRepoStatus parsed)
+    {
+        if (parsed.Files.Count == 0)
+        {
+            return parsed;
+        }
+
+        // A repository's own config must not start programs here: no fsmonitor, external diff or textconv driver.
+        string[] safe = ["--no-optional-locks", "-c", "core.fsmonitor=false", "-c", "core.quotePath=false", "-C", root];
+        var timeout = TimeSpan.FromSeconds(10);
+
+        var paths = parsed.Files.Select(f => f.Path).Take(1000).ToList();
+        var attr = await ProcessRunner.RunAsync(git, [.. safe, "check-attr", "-z", "linguist-generated", "--", .. paths], timeout: timeout);
+        var generated = attr.Succeeded ? GitRoutineChanges.ParseGenerated(attr.Output) : null;
+
+        HashSet<string>? contentChanged = null;
+        HashSet<string>? numbersOnly = null;
+        Dictionary<string, List<string>>? history = null;
+        if (parsed.Files.Any(GitRoutineChanges.IsTrackedEdit))
+        {
+            var numstat = await ProcessRunner.RunAsync(git, [.. safe, "diff", "HEAD", "--no-ext-diff", "--no-textconv", "--no-renames",
+                "-w", "--ignore-cr-at-eol", "--numstat", "-z"], timeout: timeout);
+            contentChanged = numstat.Succeeded ? GitRoutineChanges.ParseNumstat(numstat.Output) : null;
+
+            var candidates = parsed.Files.Where(GitRoutineChanges.IsNumbersCandidate).Select(f => f.Path)
+                .Where(p => contentChanged?.Contains(p) != false).Take(GitRoutineChanges.MaxDiffFiles).ToList();
+            if (candidates.Count > 0)
+            {
+                var diff = await ProcessRunner.RunAsync(git, [.. safe, "diff", "HEAD", "--no-ext-diff", "--no-textconv", "--no-renames",
+                    "--no-color", "-U0", "--", .. candidates], timeout: timeout);
+                numbersOnly = diff.Succeeded ? GitRoutineChanges.ParseNumbersOnly(diff.Output) : null;
+            }
+
+            var log = await ProcessRunner.RunAsync(git, [.. safe, "log", "-n", GitRoutineChanges.HistoryDepth.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                "--no-renames", "--format=%x1e%s", "--name-only", "HEAD"], timeout: timeout);
+            history = log.Succeeded ? GitRoutineChanges.ParseHistory(log.Output) : null;
+        }
+
+        var reasons = GitRoutineChanges.Classify(parsed.Files, generated, contentChanged, numbersOnly, history);
+        return GitRoutineChanges.Apply(parsed, reasons);
+    }
+
     private async Task<GitRepoStatus?> ReadRepositoryAsync(string git, string root)
     {
         // Repositories come from AI sessions' working folders, so a repository's own config must not
@@ -428,7 +475,7 @@ public sealed class GitService : IDisposable
             return null;
         }
 
-        var parsed = GitStatusParser.ParseStatus(root, status.Output);
+        var parsed = await SortRoutineChangesAsync(git, root, GitStatusParser.ParseStatus(root, status.Output));
         var log = await ProcessRunner.RunAsync(git, ["--no-optional-locks", "-C", root, "log", "-1", "--format=%ct%x1f%s"], timeout: TimeSpan.FromSeconds(10));
         var (at, subject) = log.Succeeded ? GitStatusParser.ParseLastCommit(log.Output) : (null, null);
         var remote = await ProcessRunner.RunAsync(git, ["-C", root, "config", "--get", "remote.origin.url"], timeout: TimeSpan.FromSeconds(5));

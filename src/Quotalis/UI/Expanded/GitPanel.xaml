@@ -35,7 +35,10 @@
             <!-- Open by default, so a long list scrolls in place (wheel, no scrollbar) and the page keeps its height. -->
             <ScrollViewer MaxHeight="140" Margin="-10,4,-10,0" VerticalScrollBarVisibility="Hidden" VerticalScrollMode="Enabled"
                           HorizontalScrollMode="Disabled" HorizontalScrollBarVisibility="Disabled" IsTabStop="False">
-                <local:ChangedFilesList Row="{x:Bind ViewModel.ActiveRow, Mode=OneWay}" Margin="10,0" />
+                <StackPanel Margin="10,0">
+                    <local:ChangedFilesList Row="{x:Bind ViewModel.ActiveRow, Mode=OneWay}" />
+                    <local:ChangedFilesList Row="{x:Bind ViewModel.ActiveRow, Mode=OneWay}" Routine="True" />
+                </StackPanel>
             </ScrollViewer>
 
             <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,12,0,0">
@@ -95,6 +98,7 @@
                                 </Grid>
                             </Button>
                             <local:ChangedFilesList Row="{x:Bind}" />
+                            <local:ChangedFilesList Row="{x:Bind}" Routine="True" />
                             </StackPanel>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>

@@ -2,7 +2,7 @@ using System.Globalization;
 
 namespace Quotalis.Core.Git;
 
-/// <summary>One repository as the Git module shows it. Holds counts only: no file names, no diffs.</summary>
+/// <summary>One repository as the Git module shows it: counts and changed paths, no diffs.</summary>
 public sealed record GitRepoStatus
 {
     public required string Root { get; init; }
@@ -46,6 +46,10 @@ public sealed record GitRepoStatus
     /// <summary>Every uncommitted path, in git's order: what the Git tab's fold-down list shows.</summary>
     public IReadOnlyList<GitChangedFile> Files { get; init; } = [];
 
+    /// <summary>Uncommitted paths a tool rewrites again and again (see <see cref="GitRoutineChanges"/>): listed apart,
+    /// folded, and left out of every count above.</summary>
+    public IReadOnlyList<GitChangedFile> RoutineFiles { get; init; } = [];
+
     public string? LastCommitSubject { get; init; }
 
     public DateTimeOffset? LastCommitAt { get; init; }
@@ -58,7 +62,17 @@ public sealed record GitRepoStatus
 
 /// <summary>One uncommitted path. <see cref="Code"/> is one letter: M modified, A added, D deleted, R renamed, C copied,
 /// T type changed, U conflict, ? untracked.</summary>
-public sealed record GitChangedFile(string Code, string Path);
+public sealed record GitChangedFile(string Code, string Path)
+{
+    /// <summary>The change is in the index.</summary>
+    public bool IsStaged { get; init; }
+
+    /// <summary>The change is in the working tree (always true for untracked files and conflicts).</summary>
+    public bool IsUnstaged { get; init; } = true;
+
+    /// <summary>Why the change counts as routine ("numbers, dates or colours only"); null for a real change.</summary>
+    public string? RoutineReason { get; init; }
+}
 
 public static class GitStatusParser
 {
@@ -109,7 +123,7 @@ public static class GitStatusParser
                 if (fields.Length == (line[0] == '1' ? 9 : 10))
                 {
                     var path = fields[^1].Split('\t')[0];
-                    files.Add(new GitChangedFile((isModified ? line[3] : line[2]).ToString(), Unquote(path)));
+                    files.Add(new GitChangedFile((isModified ? line[3] : line[2]).ToString(), Unquote(path)) { IsStaged = isStaged, IsUnstaged = isModified });
                 }
             }
             else if (line.StartsWith("u ", StringComparison.Ordinal))

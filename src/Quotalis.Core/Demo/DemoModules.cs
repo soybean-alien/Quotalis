@@ -32,7 +32,12 @@ public static class DemoModules
             GitHubRepository = "soybean-alien/Quotalis",
             UpdatedAt = now,
         },
-        new GitRepoStatus { Root = @"C:\code\robotics-lab", Branch = "main", HasUpstream = true, Commits = 87, UpdatedAt = now },
+        new GitRepoStatus { Root = @"C:\code\robotics-lab", Branch = "main", HasUpstream = true, Commits = 87, UpdatedAt = now,
+            RoutineFiles =
+            [
+                new("M", "docs/coverage-badge.svg") { RoutineReason = GitRoutineChanges.NumbersReason },
+                new("M", "data/stats.json") { RoutineReason = "only committed as \u201Cchore: nightly stats\u201D" },
+            ] },
         new GitRepoStatus { Root = @"C:\code\thesis", Branch = "draft", HasUpstream = true, Modified = 5, Staged = 2, Commits = 153, Ahead = 4, UpdatedAt = now,
             Files =
             [

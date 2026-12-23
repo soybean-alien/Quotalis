@@ -4,6 +4,12 @@ All notable changes to Quotalis (called Claudex before 0.7.0) are documented her
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-22
+
+### Added
+
+- **Routine changes no longer count as uncommitted work**, in every project. A changed file is routine when only numbers, dates (month names too) or colours changed in a document or image-like file (.md, .svg, .html, .txt, .csv, .xml: regenerated stats, cache stamps), when only spacing or line endings changed, when the repository marks it generated (`linguist-generated` in .gitattributes), or when its last three commits all carry one subject (a scheduled tool's "chore: sync ..."). Such files leave the red count, "Clean" and the tray summary, and appear in their own grey **Routine changes (N)** list under the uncommitted files, folded by default, with the reason on hover; the active project's detail line says "N routine changes hidden". Code and config files are never hidden for a changed number, untracked files and conflicts always count, and a git check that fails hides nothing.
+
 ## [0.10.3] - 2026-12-22
 
 ### Changed

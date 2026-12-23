@@ -58,7 +58,7 @@ For every tool, today's **fresh tokens** come with the full breakdown (input, ca
 ## Git: every project at a glance
 
 - **The active project** is the one your latest Claude Code or Codex session works in. Worktrees count as their main project, so `.claude/worktrees/…` folders don't crowd the list.
-- **Uncommitted changes in red, "clean" in green**, with every changed file one click away (git's letter beside each path: M, A, D, R, U, ?).
+- **Uncommitted changes in red, "clean" in green**, with every changed file one click away (git's letter beside each path: M, A, D, R, U, ?). Routine churn (regenerated stats, line endings, generated files) is listed apart in grey and left out of the count.
 - **Commits to push or pull**, the last commit, the total commit count and unmerged branches.
 - **A project list that never runs out:** every project Quotalis has followed, newest first, scrolling with the wheel. New projects in your projects folders are picked up on their own once they have a `.gitignore` and a first commit.
 - **Your GitHub contributions** (41 weeks) through the GitHub CLI's own sign-in, if you use it.

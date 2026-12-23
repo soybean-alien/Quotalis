@@ -5,6 +5,7 @@ Quotalis for Linux. Format: [Keep a Changelog](https://keepachangelog.com), vers
 ## [Unreleased]
 
 ### Added
+- Routine changes no longer count as uncommitted work (same rules as the Windows app): numbers, dates or colours only in documents and images, spacing or line endings only, files marked `linguist-generated`, and files whose last three commits share one subject. The repository lines show only real changes; "clean" means nothing real is left.
 - The saved state of each Codex log keeps the reasoning effort of the newest turn (same change as the Windows app; nothing new is shown).
 
 ## [0.1.2]

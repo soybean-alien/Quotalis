@@ -2,7 +2,7 @@ using System.Globalization;
 
 namespace Quotalis.Core.Git;
 
-/// <summary>One repository as the Git module shows it. Holds counts only: no file names, no diffs.</summary>
+/// <summary>One repository as the Git module shows it: counts and changed paths, no diffs.</summary>
 public sealed record GitRepoStatus
 {
     public required string Root { get; init; }
@@ -37,6 +37,13 @@ public sealed record GitRepoStatus
 
     public bool IsClean => Changed == 0;
 
+    /// <summary>Every uncommitted path that counts, in git's order.</summary>
+    public IReadOnlyList<GitChangedFile> Files { get; init; } = [];
+
+    /// <summary>Uncommitted paths a tool rewrites again and again (see <see cref="GitRoutineChanges"/>), left out of
+    /// every count above.</summary>
+    public IReadOnlyList<GitChangedFile> RoutineFiles { get; init; } = [];
+
     public string? LastCommitSubject { get; init; }
 
     public DateTimeOffset? LastCommitAt { get; init; }
@@ -45,6 +52,20 @@ public sealed record GitRepoStatus
     public string? GitHubRepository { get; init; }
 
     public DateTimeOffset UpdatedAt { get; init; }
+}
+
+/// <summary>One uncommitted path. <see cref="Code"/> is one letter: M modified, A added, D deleted, R renamed, C copied,
+/// T type changed, U conflict, ? untracked.</summary>
+public sealed record GitChangedFile(string Code, string Path)
+{
+    /// <summary>The change is in the index.</summary>
+    public bool IsStaged { get; init; }
+
+    /// <summary>The change is in the working tree (always true for untracked files and conflicts).</summary>
+    public bool IsUnstaged { get; init; } = true;
+
+    /// <summary>Why the change counts as routine; null for a real change.</summary>
+    public string? RoutineReason { get; init; }
 }
 
 public static class GitStatusParser
@@ -56,6 +77,7 @@ public static class GitStatusParser
         string? oid = null;
         var upstream = false;
         int ahead = 0, behind = 0, staged = 0, modified = 0, untracked = 0, conflicts = 0, overlap = 0;
+        var files = new List<GitChangedFile>();
 
         foreach (var raw in output.Split('\n'))
         {
@@ -90,14 +112,24 @@ public static class GitStatusParser
                 staged += isStaged ? 1 : 0;
                 modified += isModified ? 1 : 0;
                 overlap += isStaged && isModified ? 1 : 0;
+                // "1 XY sub mH mI mW hH hI path"; "2 XY sub mH mI mW hH hI Xscore path<TAB>origPath".
+                var fields = line.Split(' ', line[0] == '1' ? 9 : 10);
+                if (fields.Length == (line[0] == '1' ? 9 : 10))
+                {
+                    var path = fields[^1].Split('\t')[0];
+                    files.Add(new GitChangedFile((isModified ? line[3] : line[2]).ToString(), Unquote(path)) { IsStaged = isStaged, IsUnstaged = isModified });
+                }
             }
             else if (line.StartsWith("u ", StringComparison.Ordinal))
             {
                 conflicts++;
+                var fields = line.Split(' ', 11);
+                if (fields.Length == 11) files.Add(new GitChangedFile("U", Unquote(fields[^1])));
             }
             else if (line.StartsWith("? ", StringComparison.Ordinal))
             {
                 untracked++;
+                files.Add(new GitChangedFile("?", Unquote(line[2..])));
             }
         }
 
@@ -114,8 +146,13 @@ public static class GitStatusParser
             Untracked = untracked,
             Conflicts = conflicts,
             Overlap = overlap,
+            Files = files,
         };
     }
+
+    /// <summary>git quotes a path with unusual characters; drop the quotes.</summary>
+    private static string Unquote(string path) =>
+        path.Length >= 2 && path[0] == '"' && path[^1] == '"' ? path[1..^1] : path;
 
     /// <summary>Parses <c>git log -1 --format=%ct%x1f%s</c>.</summary>
     public static (DateTimeOffset? At, string? Subject) ParseLastCommit(string output)
