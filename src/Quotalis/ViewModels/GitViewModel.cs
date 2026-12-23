@@ -12,10 +12,16 @@ public sealed class GitRepoRow : ObservableObject
 {
     private readonly Action<string, bool> _onToggled;
     private bool _isExpanded;
+    private readonly Action<string, bool>? _onRoutineToggled;
+    private bool _isRoutineExpanded;
 
     public GitRepoRow(string root, string name, string branch, int changed, string pending,
-        IReadOnlyList<GitChangedFile> files, bool isExpanded, Action<string, bool> onToggled)
+        IReadOnlyList<GitChangedFile> files, bool isExpanded, Action<string, bool> onToggled,
+        IReadOnlyList<GitChangedFile>? routineFiles = null, bool isRoutineExpanded = false, Action<string, bool>? onRoutineToggled = null)
     {
+        RoutineFiles = routineFiles ?? [];
+        _isRoutineExpanded = isRoutineExpanded;
+        _onRoutineToggled = onRoutineToggled;
         Root = root;
         Name = name;
         Branch = branch;
@@ -64,6 +70,32 @@ public sealed class GitRepoRow : ObservableObject
 
     public void Toggle() => IsExpanded = !IsExpanded;
 
+    /// <summary>Changes a tool keeps rewriting (regenerated stats, line endings, generated files): not counted, listed
+    /// apart in grey, folded by default.</summary>
+    public IReadOnlyList<GitChangedFile> RoutineFiles { get; }
+
+    public bool HasRoutineFiles => RoutineFiles.Count > 0;
+
+    /// <summary>"Routine changes (23)".</summary>
+    public string RoutineTitle => $"Routine changes ({RoutineFiles.Count.ToString(System.Globalization.CultureInfo.CurrentCulture)})";
+
+    public bool IsRoutineExpanded
+    {
+        get => _isRoutineExpanded;
+        set
+        {
+            if (SetProperty(ref _isRoutineExpanded, value))
+            {
+                OnPropertyChanged(nameof(RoutineArrowGlyph));
+                _onRoutineToggled?.Invoke(Root, value);
+            }
+        }
+    }
+
+    public string RoutineArrowGlyph => _isRoutineExpanded ? "\uE70D" : "\uE76C";
+
+    public void ToggleRoutine() => IsRoutineExpanded = !IsRoutineExpanded;
+
     public bool IsDirty => Changed > 0;
 
     /// <summary>The count, drawn red; the caption follows in the usual grey.</summary>
@@ -82,6 +114,9 @@ public sealed class GitViewModel : ModuleViewModel
     private IReadOnlyList<GitRepoRow> _others = [];
     private GitRepoRow? _activeRow;
     private readonly HashSet<string> _collapsed = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Projects whose routine list you opened (it starts folded).</summary>
+    private readonly HashSet<string> _routineOpen = new(StringComparer.OrdinalIgnoreCase);
     private DateTimeOffset _now = DateTimeOffset.UtcNow;
 
     public GitViewModel()
@@ -113,9 +148,16 @@ public sealed class GitViewModel : ModuleViewModel
     {
         get
         {
-            if (_active is null || _active.IsClean)
+            if (_active is null)
             {
                 return string.Empty;
+            }
+
+            var routine = _active.RoutineFiles.Count == 0 ? null
+                : $"{DisplayFormat.Count(_active.RoutineFiles.Count, "routine change", "routine changes")} hidden";
+            if (_active.IsClean)
+            {
+                return routine ?? string.Empty;
             }
 
             var parts = new List<string>();
@@ -123,7 +165,7 @@ public sealed class GitViewModel : ModuleViewModel
             if (_active.Modified > 0) parts.Add($"{_active.Modified} modified");
             if (_active.Untracked > 0) parts.Add($"{_active.Untracked} new");
             if (_active.Conflicts > 0) parts.Add(DisplayFormat.Count(_active.Conflicts, "conflict", "conflicts"));
-            return string.Join(", ", parts);
+            return string.Join(", ", parts) + (routine is null ? string.Empty : $" · {routine}");
         }
     }
 
@@ -179,7 +221,9 @@ public sealed class GitViewModel : ModuleViewModel
 
     private GitRepoRow Row(GitRepoStatus r, string pending) =>
         new(r.Root, r.Name, r.Branch ?? "detached", r.IsClean ? 0 : r.Changed, pending, r.Files, !_collapsed.Contains(r.Root),
-            (root, open) => { if (open) _collapsed.Remove(root); else _collapsed.Add(root); });
+            (root, open) => { if (open) _collapsed.Remove(root); else _collapsed.Add(root); },
+            r.RoutineFiles, _routineOpen.Contains(r.Root),
+            (root, open) => { if (open) _routineOpen.Add(root); else _routineOpen.Remove(root); });
 
     public bool HasOthers => _others.Count > 0;
 
