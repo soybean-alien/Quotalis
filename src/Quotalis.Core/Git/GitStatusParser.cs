@@ -29,7 +29,13 @@ public sealed record GitRepoStatus
 {
     public required string Root { get; init; }
 
-    public string Name => Path.GetFileName(Root.TrimEnd('\\', '/'));
+    public string Name => Title ?? Path.GetFileName(Root.TrimEnd('\\', '/'));
+
+    /// <summary>The session's name, for a project without a repository (its folder is often a game's or a tool's).</summary>
+    public string? Title { get; init; }
+
+    /// <summary>False for a project open in Claude whose folder has no Git repository (yet).</summary>
+    public bool IsRepository { get; init; } = true;
 
     /// <summary>Branch name, or null when HEAD is detached.</summary>
     public string? Branch { get; init; }

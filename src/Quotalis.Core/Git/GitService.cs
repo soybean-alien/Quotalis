@@ -22,6 +22,7 @@ public sealed class GitService : IDisposable
     public const int MaxRecent = int.MaxValue;
     private static readonly TimeSpan NewProjectSettle = TimeSpan.FromSeconds(1);
     private static readonly TimeSpan ActivityThrottle = TimeSpan.FromSeconds(10);
+    private static readonly TimeSpan SwitchThrottle = TimeSpan.FromSeconds(3);
     private static readonly TimeSpan Debounce = TimeSpan.FromMilliseconds(600);
     private static readonly StringComparer PathComparer = StringComparer.OrdinalIgnoreCase;
 
@@ -41,7 +42,13 @@ public sealed class GitService : IDisposable
     private List<string> _recent = [];
     private readonly List<string> _found = [];
     private readonly HashSet<string> _searchedFolders = new(PathComparer);
+    private readonly Dictionary<string, string> _lastActivity = new(StringComparer.Ordinal);
     private string? _active;
+    private string? _open;
+    private bool _picked;
+    private GitRepoStatus? _plain;
+    private FileSystemWatcher? _plainWatcher;
+    private bool _claudeInFront;
     private string? _git;
     private bool _enabled;
     private bool _visible;
@@ -75,6 +82,11 @@ public sealed class GitService : IDisposable
                     return new ModuleStatus(ModuleState.Unavailable, "Git is not installed. Install Git for Windows to see branches and changes here.");
                 }
 
+                if (_plain is not null)
+                {
+                    return ModuleStatus.Ready;
+                }
+
                 var roots = RootsLocked();
                 if (roots.Count == 0)
                 {
@@ -93,14 +105,16 @@ public sealed class GitService : IDisposable
         }
     }
 
-    /// <summary>Repositories with a status: the active one first, then the others.</summary>
+    /// <summary>The open project without a repository, if that is what is shown, then the repositories with a status: the
+    /// active one first.</summary>
     public IReadOnlyList<GitRepoStatus> Repositories
     {
         get
         {
             lock (_gate)
             {
-                return RootsLocked().Where(_status.ContainsKey).Select(r => WithVisibilityLocked(_status[r])).ToList();
+                var repositories = RootsLocked().Where(_status.ContainsKey).Select(r => WithVisibilityLocked(_status[r]));
+                return (_plain is null ? repositories : repositories.Prepend(_plain)).ToList();
             }
         }
     }
@@ -124,6 +138,18 @@ public sealed class GitService : IDisposable
 
     public GitRepoStatus? Active => Repositories.FirstOrDefault();
 
+    /// <summary>The project shown first, whether or not git has read it yet.</summary>
+    internal string? ActiveRoot
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return RootsLocked().FirstOrDefault();
+            }
+        }
+    }
+
     public IReadOnlyList<string> Recent
     {
         get
@@ -142,6 +168,12 @@ public sealed class GitService : IDisposable
         lock (_gate)
         {
             _enabled = enabled && !_disposed;
+            if (!_enabled)
+            {
+                SetPlainLocked(null);
+                _open = null;
+            }
+
             _git = _enabled ? _findGit() : null;
             _configured = Distinct(configured.Select(GitStatusParser.FindProjectRoot)).ToList();
             if (_recent.Count == 0)
@@ -191,10 +223,111 @@ public sealed class GitService : IDisposable
     }
 
     /// <summary>
-    /// An AI session is working in <paramref name="path"/>: make its repository the active one and
-    /// refresh it (at most every 10 s, since sessions write constantly).
+    /// An AI session is working in <paramref name="path"/>: follow its repository and refresh it (at most every 10 s,
+    /// since sessions write constantly). It becomes the active one when that tool's work moved to another project, so a
+    /// project the user opened or picked stays while the same session keeps writing. While the Claude app is in front,
+    /// the session open there decides (<see cref="NoteOpenProject"/>), never one working in the background.
     /// </summary>
-    public void NoteProjectPath(string? path)
+    /// <param name="source">The tool that reports, so Claude and Codex working side by side don't take turns.</param>
+    public void NoteProjectPath(string? path, string source = "") => Note(path, source, opened: false);
+
+    /// <summary>
+    /// The user opened a session of <paramref name="path"/> in the Claude app: show its repository right away. A folder
+    /// without one (a game's or a tool's folder, a new project) shows the followed project named like the session, else the
+    /// session itself under its name, until the folder gets a repository.
+    /// </summary>
+    public void NoteOpenProject(string? path, string? session = null)
+    {
+        if (path is null || session is null || GitStatusParser.FindProjectRoot(path) is not null)
+        {
+            Note(path, string.Empty, opened: true);
+            return;
+        }
+
+        string? sameName;
+        lock (_gate)
+        {
+            sameName = RootsLocked().FirstOrDefault(r => string.Equals(WithoutNumber(Path.GetFileName(r)), WithoutNumber(session), StringComparison.OrdinalIgnoreCase));
+        }
+
+        if (sameName is not null)
+        {
+            Note(sameName, string.Empty, opened: true);
+            return;
+        }
+
+        lock (_gate)
+        {
+            // The name counts too: two sessions can share a folder. Coming back to the same one keeps a project picked by hand.
+            var open = path + "|" + session;
+            if (!_enabled || _git is null || (_open == open && (_picked || _plain is not null)))
+            {
+                return;
+            }
+
+            _open = open;
+            _picked = false;
+            SetPlainLocked(new GitRepoStatus { Root = path, Title = session, IsRepository = false, UpdatedAt = _time.GetUtcNow() });
+        }
+
+        Changed?.Invoke();
+    }
+
+    /// <summary>"29 - My mod" and "My mod" are the same project.</summary>
+    private static string WithoutNumber(string name)
+    {
+        var digits = name.TakeWhile(char.IsAsciiDigit).Count();
+        return digits > 0 && name.AsSpan(digits).StartsWith(" - ") ? name[(digits + 3)..].Trim() : name.Trim();
+    }
+
+    private void SetPlainLocked(GitRepoStatus? project)
+    {
+        _plainWatcher?.Dispose();
+        _plainWatcher = null;
+        _plain = project;
+        if (project is null || !Directory.Exists(project.Root))
+        {
+            return;
+        }
+
+        try
+        {
+            // Only the folder itself is watched, and only for a repository being made in it.
+            var watcher = new FileSystemWatcher(project.Root, ".git") { NotifyFilter = NotifyFilters.DirectoryName | NotifyFilters.FileName };
+            watcher.Created += (_, _) => _ = ShowNewRepositoryAsync(project);
+            watcher.EnableRaisingEvents = true;
+            _plainWatcher = watcher;
+        }
+        catch (Exception ex) when (ex is IOException or ArgumentException or UnauthorizedAccessException)
+        {
+            Log.Debug("git", "Project folder not watched", new { error = ex.GetType().Name });
+        }
+    }
+
+    private async Task ShowNewRepositoryAsync(GitRepoStatus project)
+    {
+        await Task.Delay(NewProjectSettle, _time).ConfigureAwait(false);
+        lock (_gate)
+        {
+            if (_disposed || !ReferenceEquals(_plain, project))
+            {
+                return;
+            }
+        }
+
+        NoteOpenProject(project.Root, project.Title);
+    }
+
+    /// <summary>Whether the Claude app is the window in front.</summary>
+    public void SetClaudeInFront(bool inFront)
+    {
+        lock (_gate)
+        {
+            _claudeInFront = inFront;
+        }
+    }
+
+    private void Note(string? path, string source, bool opened)
     {
         // Worktrees count as their project: a session in .claude/worktrees/x shows the main checkout.
         var root = GitStatusParser.FindProjectRoot(path);
@@ -204,6 +337,7 @@ public sealed class GitService : IDisposable
         }
 
         bool listChanged;
+        bool activeChanged;
         bool read;
         List<string> recent;
         List<string> found;
@@ -214,15 +348,46 @@ public sealed class GitService : IDisposable
                 return;
             }
 
-            listChanged = _recent.Count == 0 || !PathComparer.Equals(_recent[0], root);
-            _recent.RemoveAll(r => PathComparer.Equals(r, root));
-            _recent.Insert(0, root);
+            bool follow;
+            if (opened)
+            {
+                // Coming back to the same session keeps a project picked by hand; another session replaces it.
+                follow = !_picked || !PathComparer.Equals(_open, root);
+                _open = root;
+            }
+            else
+            {
+                var moved = !_lastActivity.TryGetValue(source, out var before) || !PathComparer.Equals(before, root);
+                _lastActivity[source] = root;
+                follow = moved && !(_claudeInFront && _open is not null);
+            }
+
+            var shown = _plain?.Root ?? RootsLocked().FirstOrDefault();
+            if (follow)
+            {
+                SetPlainLocked(null);
+                listChanged = _recent.Count == 0 || !PathComparer.Equals(_recent[0], root);
+                _recent.RemoveAll(r => PathComparer.Equals(r, root));
+                _recent.Insert(0, root);
+                _active = root;
+                _picked = false;
+            }
+            else
+            {
+                listChanged = !_recent.Contains(root, PathComparer);
+                if (listChanged)
+                {
+                    _active ??= RootsLocked().FirstOrDefault();
+                    _recent.Add(root);
+                }
+            }
+
+            activeChanged = !PathComparer.Equals(shown, _plain?.Root ?? RootsLocked().FirstOrDefault());
             if (_recent.Count > MaxRecent)
             {
                 _recent.RemoveRange(MaxRecent, _recent.Count - MaxRecent);
             }
 
-            _active = root;
             recent = _recent.ToList();
             Watch(root);
             found = FindNeighboursLocked(root).Where(r => !_status.ContainsKey(r) && !PathComparer.Equals(r, root)).ToList();
@@ -233,12 +398,16 @@ public sealed class GitService : IDisposable
 
             // First sight of a repository: read once (branch and remote feed GitHub). Afterwards only
             // while the panel is on screen.
-            read = !_lastRead.TryGetValue(root, out var last) || (_visible && _time.GetUtcNow() - last >= ActivityThrottle);
+            read = !_lastRead.TryGetValue(root, out var last) || (_visible && _time.GetUtcNow() - last >= (activeChanged ? SwitchThrottle : ActivityThrottle));
         }
 
         if (listChanged)
         {
             RecentChanged?.Invoke(recent);
+        }
+
+        if (listChanged || activeChanged)
+        {
             Changed?.Invoke();
         }
 
@@ -268,6 +437,8 @@ public sealed class GitService : IDisposable
         lock (_gate)
         {
             _active = RootsLocked().FirstOrDefault(r => PathComparer.Equals(r, root)) ?? _active;
+            _picked = true;
+            SetPlainLocked(null);
         }
 
         Changed?.Invoke();
@@ -301,6 +472,7 @@ public sealed class GitService : IDisposable
         {
             _disposed = true;
             _enabled = false;
+            SetPlainLocked(null);
             foreach (var watcher in _watchers.Values)
             {
                 watcher.Dispose();

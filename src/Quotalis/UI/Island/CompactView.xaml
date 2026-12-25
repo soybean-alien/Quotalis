@@ -52,6 +52,12 @@
                 <components:StableText Text="{x:Bind ViewModel.Usage.Codex.CompactValue, Mode=OneWay}" VerticalAlignment="Center" />
             </StackPanel>
 
+            <StackPanel Orientation="Horizontal" Spacing="5" Visibility="{x:Bind ViewModel.CompactShowGemini, Mode=OneWay}">
+                <components:ProviderMark Kind="Gemini" Width="13" Height="13" VerticalAlignment="Center" />
+                <TextBlock Text="Gemini" Style="{StaticResource LabelTextStyle}" Foreground="{StaticResource TextSecondaryBrush}" />
+                <components:StableText Text="{x:Bind ViewModel.Usage.Gemini.CompactValue, Mode=OneWay}" VerticalAlignment="Center" />
+            </StackPanel>
+
             <!-- Camera and microphone in use: always last, whatever the capsule shows. -->
             <components:PrivacyIndicators Source="{x:Bind ViewModel.Privacy}" VerticalAlignment="Center" />
         </StackPanel>

@@ -365,6 +365,10 @@ internal sealed class AppHost : IDisposable
         _state.Activate();
         _viewModel.SelectedTab = IslandTab.Git;
         await shot("40-state-git-error");
+        // A session of a project without a repository, open in Claude (a game mod, say).
+        _viewModel.Git.Update(Core.Modules.ModuleStatus.Ready,
+            [new Core.Git.GitRepoStatus { Root = @"C:\Games\Some Game", Title = "Some Game mod", IsRepository = false }, .. Core.Demo.DemoModules.Repositories(now)], now);
+        await shot("41-git-no-repository");
 
         _state.Dismiss();
         await Task.Delay(600);
@@ -383,6 +387,16 @@ internal sealed class AppHost : IDisposable
         for (var turn = 0; turn < 4; turn++)
         {
             await shot("52-compact-usage-turn-" + turn);
+            if (_viewModel.CompactShowsTotal)
+            {
+                // Hovering the total: every tool in one line.
+                _viewModel.PreparePeek();
+                _state.ShowEvent(TimeSpan.FromMinutes(5));
+                await shot("53-peek-usage-total");
+                _state.Dismiss();
+                await Task.Delay(600);
+            }
+
             _viewModel.AdvanceCompactRotation();
         }
 
@@ -392,7 +406,7 @@ internal sealed class AppHost : IDisposable
         await shot("51-compact-favorites-turn-1");
         _viewModel.SetFavorites([]);
         _viewModel.SetLastActive(null);
-        await Task.Delay(400);
+        await shot("54-compact-summary");
 
         await new SettingsWindow(_settings, _options.IsDemo, () => false).SaveSnapshotsAsync(_options.SnapshotDirectory!);
     }

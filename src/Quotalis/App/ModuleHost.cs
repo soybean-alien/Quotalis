@@ -3,7 +3,9 @@ using Quotalis.Core.Diagnostics;
 using Quotalis.Core.Git;
 using Quotalis.Core.Models;
 using Quotalis.Core.Modules;
+using Quotalis.Core.Providers.Claude;
 using Quotalis.Core.Settings;
+using Quotalis.Platform.Windowing;
 using Quotalis.ViewModels;
 using Microsoft.UI.Dispatching;
 
@@ -21,6 +23,9 @@ internal sealed class ModuleHost : IDisposable
     private readonly SettingsStore _settings;
     private readonly bool _demo;
     private readonly GitService _git = new();
+    private readonly ClaudeDesktopSessions _claudeSessions = new();
+    private ClaudeWindowWatcher? _claudeWindow;
+    private int _openSession;
     private DateTimeOffset _contributionsReadAt = DateTimeOffset.MinValue;
     private bool _contributionsBusy;
     private readonly HashSet<string> _visibilityAsked = new(StringComparer.OrdinalIgnoreCase);
@@ -64,6 +69,16 @@ internal sealed class ModuleHost : IDisposable
         UpdateGit();
         if (settings.GitEnabled)
         {
+            _claudeWindow ??= new ClaudeWindowWatcher(OnClaudeWindow);
+        }
+        else
+        {
+            _claudeWindow?.Dispose();
+            _claudeWindow = null;
+        }
+
+        if (settings.GitEnabled)
+        {
             _ = RefreshContributionsAsync();
         }
     }
@@ -73,7 +88,39 @@ internal sealed class ModuleHost : IDisposable
     {
         if (!_demo && snapshot.CurrentProjectPath is { } path && snapshot.IsActive)
         {
-            _git.NoteProjectPath(path);
+            _git.NoteProjectPath(path, snapshot.Provider.ToString());
+        }
+    }
+
+    /// <summary>A session was opened in the Claude app (or Claude came to or left the front): show its project.</summary>
+    private void OnClaudeWindow(string? session)
+    {
+        _git.SetClaudeInFront(session is not null);
+        var turn = ++_openSession;
+        if (session is not null)
+        {
+            _ = Task.Run(async () =>
+            {
+                // A session named a moment ago reaches Claude's files a little later: look again before giving up.
+                foreach (var wait in new[] { 0, 1000, 3000, 10_000, 30_000 })
+                {
+                    await Task.Delay(wait);
+                    if (turn != Volatile.Read(ref _openSession))
+                    {
+                        return;
+                    }
+
+                    if (_claudeSessions.FindFolder(session) is { } folder)
+                    {
+                        if (turn == Volatile.Read(ref _openSession))
+                        {
+                            _git.NoteOpenProject(folder, session);
+                        }
+
+                        return;
+                    }
+                }
+            });
         }
     }
 
@@ -90,7 +137,11 @@ internal sealed class ModuleHost : IDisposable
         }
     }
 
-    public void Dispose() => _git.Dispose();
+    public void Dispose()
+    {
+        _claudeWindow?.Dispose();
+        _git.Dispose();
+    }
 
     private void Post(Action action) => _dispatcher.TryEnqueue(() =>
     {

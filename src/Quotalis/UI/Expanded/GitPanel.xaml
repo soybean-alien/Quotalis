@@ -77,26 +77,28 @@
                 </StackPanel>
             </ScrollViewer>
 
-            <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,12,0,0">
-                <FontIcon Glyph="{x:Bind ViewModel.SyncGlyph, Mode=OneWay}" FontSize="12" Style="{StaticResource IconTextStyle}" Foreground="{StaticResource TextSecondaryBrush}" />
-                <TextBlock Text="{x:Bind ViewModel.SyncText, Mode=OneWay}" Style="{StaticResource CaptionTextStyle}" />
-            </StackPanel>
+            <StackPanel Visibility="{x:Bind ViewModel.ActiveIsRepository, Mode=OneWay}">
+                <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,12,0,0">
+                    <FontIcon Glyph="{x:Bind ViewModel.SyncGlyph, Mode=OneWay}" FontSize="12" Style="{StaticResource IconTextStyle}" Foreground="{StaticResource TextSecondaryBrush}" />
+                    <TextBlock Text="{x:Bind ViewModel.SyncText, Mode=OneWay}" Style="{StaticResource CaptionTextStyle}" />
+                </StackPanel>
 
-            <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,6,0,0">
-                <FontIcon Glyph="&#xE8A5;" FontSize="12" Style="{StaticResource IconTextStyle}" Foreground="{StaticResource TextSecondaryBrush}" />
-                <TextBlock Text="{x:Bind ViewModel.CommitCountsText, Mode=OneWay}" Style="{StaticResource CaptionTextStyle}" />
-            </StackPanel>
+                <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,6,0,0">
+                    <FontIcon Glyph="&#xE8A5;" FontSize="12" Style="{StaticResource IconTextStyle}" Foreground="{StaticResource TextSecondaryBrush}" />
+                    <TextBlock Text="{x:Bind ViewModel.CommitCountsText, Mode=OneWay}" Style="{StaticResource CaptionTextStyle}" />
+                </StackPanel>
 
-            <Grid Margin="0,6,0,0" ColumnSpacing="8">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-                <FontIcon Glyph="&#xE81C;" FontSize="12" Style="{StaticResource IconTextStyle}" Foreground="{StaticResource TextSecondaryBrush}" />
-                <TextBlock Grid.Column="1" Text="{x:Bind ViewModel.LastCommitSubject, Mode=OneWay}" Style="{StaticResource CaptionTextStyle}" Foreground="{StaticResource TextPrimaryBrush}" />
-                <TextBlock Grid.Column="2" Text="{x:Bind ViewModel.LastCommitAgo, Mode=OneWay}" Style="{StaticResource FineTextStyle}" VerticalAlignment="Center" />
-            </Grid>
+                <Grid Margin="0,6,0,0" ColumnSpacing="8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <FontIcon Glyph="&#xE81C;" FontSize="12" Style="{StaticResource IconTextStyle}" Foreground="{StaticResource TextSecondaryBrush}" />
+                    <TextBlock Grid.Column="1" Text="{x:Bind ViewModel.LastCommitSubject, Mode=OneWay}" Style="{StaticResource CaptionTextStyle}" Foreground="{StaticResource TextPrimaryBrush}" />
+                    <TextBlock Grid.Column="2" Text="{x:Bind ViewModel.LastCommitAgo, Mode=OneWay}" Style="{StaticResource FineTextStyle}" VerticalAlignment="Center" />
+                </Grid>
+            </StackPanel>
 
             <StackPanel Visibility="{x:Bind ViewModel.HasOthers, Mode=OneWay}" Margin="0,14,0,0">
                 <Rectangle Height="1" Fill="{StaticResource DividerBrush}" Margin="0,0,0,8" />

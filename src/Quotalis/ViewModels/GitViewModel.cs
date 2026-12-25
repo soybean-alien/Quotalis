@@ -152,16 +152,21 @@ public sealed class GitViewModel : ModuleViewModel
     public string RepoName => _active?.Name ?? string.Empty;
 
     public string BranchText => _active is null ? string.Empty
+        : !_active.IsRepository ? "No Git"
         : _active.Branch ?? (_active.DetachedAt is { } at ? $"detached at {at}" : "detached");
 
     public string ChangesFigure => _active is null ? string.Empty : _active.IsClean ? "Clean" : _active.Changed.ToString(System.Globalization.CultureInfo.CurrentCulture);
 
     /// <summary>The big figure: a hot pink count while there are uncommitted changes, neon green "Clean" otherwise.</summary>
-    public bool ActiveIsClean => _active is { IsClean: true };
+    public bool ActiveIsClean => _active is { IsClean: true, IsRepository: true };
+
+    /// <summary>False for an open project without a repository: no counts, sync or commits to show.</summary>
+    public bool ActiveIsRepository => _active is { IsRepository: true };
 
     public bool ActiveIsDirty => _active is { IsClean: false };
 
-    public string ChangesCaption => _active is null || _active.IsClean ? "no uncommitted changes"
+    public string ChangesCaption => _active is { IsRepository: false } ? "This project has no Git repository yet"
+        : _active is null || _active.IsClean ? "no uncommitted changes"
         : _active.Changed == 1 ? "uncommitted change" : "uncommitted changes";
 
     public string ChangesDetail
@@ -171,6 +176,11 @@ public sealed class GitViewModel : ModuleViewModel
             if (_active is null)
             {
                 return string.Empty;
+            }
+
+            if (!_active.IsRepository)
+            {
+                return _active.Root;
             }
 
             var routine = _active.RoutineFiles.Count == 0 ? null
@@ -236,7 +246,7 @@ public sealed class GitViewModel : ModuleViewModel
     public string CompactText => _active is null ? string.Empty : BranchText;
 
     /// <summary>"3 changes" or "clean".</summary>
-    public string CompactDetail => _active is null ? string.Empty
+    public string CompactDetail => _active is null or { IsRepository: false } ? string.Empty
         : _active.IsClean ? "clean" : DisplayFormat.Count(_active.Changed, "change", "changes");
 
     public IReadOnlyList<GitRepoRow> Others => _others;
@@ -258,13 +268,14 @@ public sealed class GitViewModel : ModuleViewModel
 
     public GitProjectState ActiveState => _active?.State ?? GitProjectState.Pushed;
 
-    public string ActiveStateText => GitRepoRow.Describe(ActiveState);
+    public string ActiveStateText => _active is { IsRepository: false } ? "Only on this PC, no Git repository" : GitRepoRow.Describe(ActiveState);
 
     public bool HasOthers => _others.Count > 0;
 
     public string ProjectsCountText => DisplayFormat.Count(_others.Count + (_active is null ? 0 : 1), "project", "projects");
 
     public string AccessibleSummary => _active is null ? "No repository"
+        : !_active.IsRepository ? $"{RepoName}, {ActiveStateText}"
         : $"{RepoName}, branch {BranchText}, {(_active.IsClean ? "clean" : $"{_active.Changed} {ChangesCaption}")}, {SyncText}, {ActiveStateText}";
 
     public void Update(ModuleStatus status, IReadOnlyList<GitRepoStatus> repositories, DateTimeOffset now)
