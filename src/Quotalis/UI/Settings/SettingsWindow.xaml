@@ -462,7 +462,7 @@
                                         <ColumnDefinition Width="*" />
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
-                                    <TextBlock Text="The Git module follows the folder of your latest Claude Code or Codex session. Add other repositories to keep them in the list."
+                                    <TextBlock Text="The Git module follows the folder of your latest Claude Code or Codex session and lists the projects beside it. Add other repositories to keep them in the list."
                                                Style="{StaticResource SettingsRowDescriptionStyle}" VerticalAlignment="Center" Margin="0,0,16,0" />
                                     <Button Grid.Column="1" Content="Add repository…" Click="OnAddRepository" VerticalAlignment="Center" />
                                 </Grid>

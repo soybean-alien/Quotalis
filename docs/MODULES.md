@@ -76,10 +76,14 @@ Google Antigravity gets the third, yellow column of the Usage tab, the same size
 ### Git
 
 <p align="center">
-  <img src="assets/expanded-git.png" alt="Git module: repository, branch, uncommitted changes, push state and last commit" width="480">
+  <img src="assets/expanded-git.png" alt="GitHub page (sample data): the active project, every other project in two columns coloured by status, and the last 15 weeks of contributions" width="480">
 </p>
 
-The repository of your latest Claude Code or Codex session, plus any you add in Settings: branch, uncommitted changes (staged, modified, new), commits to push or pull, and the last commit. Up to three other recent repositories are one click away. Quotalis never searches your disk: it only walks up from a session's folder to find its repository. Git runs only when you open the panel or when you commit, check out or fetch.
+The repository of your latest Claude Code or Codex session, plus any you add in Settings: branch, uncommitted changes (staged, modified, new), commits to push or pull, and the last commit. Every other project is one click away, in two columns that scroll with the wheel. Quotalis never searches your whole disk: it walks up from a session's folder to find its repository, and looks once at the folders directly beside that repository for other projects (a `.gitignore` and a commit).
+
+A project's name is green when its latest version is on public GitHub, blue on private GitHub, red with uncommitted changes, yellow when committed but not pushed, purple without any remote, and white when it is pushed but GitHub can't say whether it is public. Below the list, the last 15 weeks of your GitHub contributions. The box with a line through it, beside the star, shows Usage and GitHub side by side.
+
+Git runs only when you open the panel or when you commit, check out or fetch.
 
 ## Settings
 

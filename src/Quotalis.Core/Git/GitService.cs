@@ -31,6 +31,7 @@ public sealed class GitService : IDisposable
     private readonly SemaphoreSlim _readLock = new(1, 1);
     private readonly Dictionary<string, GitRepoStatus> _status = new(PathComparer);
     private readonly Dictionary<string, string> _errors = new(PathComparer);
+    private readonly Dictionary<string, GitHubVisibility> _visibility = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, FileSystemWatcher> _watchers = new(PathComparer);
     private readonly Dictionary<string, FileSystemWatcher> _folderWatchers = new(PathComparer);
     private readonly HashSet<string> _adopting = new(PathComparer);
@@ -38,6 +39,8 @@ public sealed class GitService : IDisposable
     private readonly Dictionary<string, DateTimeOffset> _lastRead = new(PathComparer);
     private List<string> _configured = [];
     private List<string> _recent = [];
+    private readonly List<string> _found = [];
+    private readonly HashSet<string> _searchedFolders = new(PathComparer);
     private string? _active;
     private string? _git;
     private bool _enabled;
@@ -97,9 +100,26 @@ public sealed class GitService : IDisposable
         {
             lock (_gate)
             {
-                return RootsLocked().Where(_status.ContainsKey).Select(r => _status[r]).ToList();
+                return RootsLocked().Where(_status.ContainsKey).Select(r => WithVisibilityLocked(_status[r])).ToList();
             }
         }
+    }
+
+    private GitRepoStatus WithVisibilityLocked(GitRepoStatus status) =>
+        status.GitHubRepository is { } name && _visibility.TryGetValue(name, out var visibility) ? status with { Visibility = visibility } : status;
+
+    /// <summary>What GitHub said about the repositories' visibility, by "owner/name".</summary>
+    public void SetVisibility(IReadOnlyDictionary<string, GitHubVisibility> visibility)
+    {
+        lock (_gate)
+        {
+            foreach (var (name, value) in visibility)
+            {
+                _visibility[name] = value;
+            }
+        }
+
+        Changed?.Invoke();
     }
 
     public GitRepoStatus? Active => Repositories.FirstOrDefault();
@@ -127,6 +147,14 @@ public sealed class GitService : IDisposable
             if (_recent.Count == 0)
             {
                 _recent = Distinct(recent.Select(GitStatusParser.FindProjectRoot)).Take(MaxRecent).ToList();
+            }
+
+            if (_enabled && _git is not null)
+            {
+                foreach (var root in _recent)
+                {
+                    FindNeighboursLocked(root);
+                }
             }
 
             var roots = _enabled && _git is not null ? RootsLocked() : [];
@@ -178,6 +206,7 @@ public sealed class GitService : IDisposable
         bool listChanged;
         bool read;
         List<string> recent;
+        List<string> found;
         lock (_gate)
         {
             if (!_enabled || _git is null)
@@ -196,6 +225,12 @@ public sealed class GitService : IDisposable
             _active = root;
             recent = _recent.ToList();
             Watch(root);
+            found = FindNeighboursLocked(root).Where(r => !_status.ContainsKey(r) && !PathComparer.Equals(r, root)).ToList();
+            foreach (var neighbour in found)
+            {
+                Watch(neighbour);
+            }
+
             // First sight of a repository: read once (branch and remote feed GitHub). Afterwards only
             // while the panel is on screen.
             read = !_lastRead.TryGetValue(root, out var last) || (_visible && _time.GetUtcNow() - last >= ActivityThrottle);
@@ -210,6 +245,11 @@ public sealed class GitService : IDisposable
         if (read)
         {
             _ = ReadAsync(root);
+        }
+
+        foreach (var neighbour in found)
+        {
+            _ = ReadAsync(neighbour);
         }
     }
 
@@ -292,11 +332,45 @@ public sealed class GitService : IDisposable
 
         roots.AddRange(_recent);
         roots.AddRange(_configured);
+        roots.AddRange(_found);
         return Distinct(roots).ToList();
     }
 
     private static IEnumerable<string> Distinct(IEnumerable<string?> roots) =>
         roots.Where(r => r is not null).Select(r => r!).Distinct(PathComparer);
+
+    /// <summary>
+    /// The projects beside one an AI session worked in (all of Desktop\Projects, say) are listed too, whether or not a
+    /// session ever ran there. Each folder is searched once; <see cref="WatchProjectsFolder"/> reports later ones.
+    /// </summary>
+    private IReadOnlyList<string> FindNeighboursLocked(string root)
+    {
+        var folder = Path.GetDirectoryName(Path.TrimEndingDirectorySeparator(root));
+        if (folder is null || Path.GetDirectoryName(folder) is null || !_searchedFolders.Add(folder))
+        {
+            return [];
+        }
+
+        var found = CommittedProjectsIn(folder);
+        _found.AddRange(found);
+        return found;
+    }
+
+    /// <summary>The committed projects directly inside <paramref name="folder"/>, latest commit first.</summary>
+    internal static IReadOnlyList<string> CommittedProjectsIn(string folder)
+    {
+        try
+        {
+            return Directory.GetDirectories(folder)
+                .Where(IsCommittedProject)
+                .OrderByDescending(p => File.GetLastWriteTimeUtc(Path.Combine(p, ".git", "logs", "HEAD")))
+                .ToList();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return [];
+        }
+    }
 
     private void Watch(string root)
     {
@@ -609,7 +683,7 @@ public sealed class GitService : IDisposable
         return GitRoutineChanges.Apply(parsed, reasons);
     }
 
-    private async Task<GitRepoStatus?> ReadRepositoryAsync(string git, string root)
+    internal async Task<GitRepoStatus?> ReadRepositoryAsync(string git, string root)
     {
         // Repositories come from AI sessions' working folders, so a repository's own config must not
         // start programs here: core.fsmonitor would run its command on every status.
@@ -627,8 +701,15 @@ public sealed class GitService : IDisposable
         var count = await ProcessRunner.RunAsync(git, ["--no-optional-locks", "-C", root, "rev-list", "--count", "HEAD"], timeout: TimeSpan.FromSeconds(10));
         var unmerged = await ProcessRunner.RunAsync(git, ["--no-optional-locks", "-C", root, "branch", "--format=%(refname:short)", "--no-merged", "HEAD"], timeout: TimeSpan.FromSeconds(10));
 
+        var hasRemote = remote.Succeeded && remote.Output.Trim().Length > 0;
+        var unpushed = hasRemote
+            ? await ProcessRunner.RunAsync(git, ["--no-optional-locks", "-C", root, "rev-list", "--count", "HEAD", "--not", "--remotes=origin"], timeout: TimeSpan.FromSeconds(10))
+            : null;
+
         return parsed with
         {
+            HasRemote = hasRemote,
+            Unpushed = unpushed is { Succeeded: true } && int.TryParse(unpushed.Output.Trim(), System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var u) ? u : 0,
             LastCommitAt = at,
             LastCommitSubject = subject,
             GitHubRepository = remote.Succeeded ? GitStatusParser.ParseGitHubRepository(remote.Output) : null,

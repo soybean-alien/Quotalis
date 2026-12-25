@@ -60,6 +60,9 @@ public sealed class AppSettings
     /// </summary>
     public bool AlwaysDisplayUsage { get; set; }
 
+    /// <summary>The open island is double wide: Usage on the left, GitHub on the right (the header's split button).</summary>
+    public bool SplitView { get; set; }
+
     // Position
     /// <summary>Device name of the monitor (for example <c>\.\DISPLAY2</c>); null means the primary monitor.</summary>
     public string? MonitorDevice { get; set; }

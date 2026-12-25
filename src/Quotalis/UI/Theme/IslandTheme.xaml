@@ -46,6 +46,19 @@
     <SolidColorBrush x:Key="CriticalBrush" Color="#FFFF453A" />
     <SolidColorBrush x:Key="DividerBrush" Color="#14FFFFFF" />
 
+    <!-- Git page. A project's name says where its latest version lives; its status is neon green (clean) or hot pink. -->
+    <SolidColorBrush x:Key="ProjectPublicBrush" Color="#FF30D158" />
+    <SolidColorBrush x:Key="ProjectPrivateBrush" Color="#FF3A9BFF" />
+    <SolidColorBrush x:Key="ProjectUncommittedBrush" Color="#FFFF453A" />
+    <SolidColorBrush x:Key="ProjectNotPushedBrush" Color="#FFFFD60A" />
+    <SolidColorBrush x:Key="ProjectLocalOnlyBrush" Color="#FFBF5AF2" />
+    <SolidColorBrush x:Key="CleanStatusBrush" Color="#FF39FF14" />
+    <SolidColorBrush x:Key="StatusShadowBrush" Color="#FF000000" />
+    <SolidColorBrush x:Key="ChangesStatusBrush" Color="#FFFF69B4" />
+    <SolidColorBrush x:Key="BranchPillBrush" Color="#FF00FFFF" />
+    <SolidColorBrush x:Key="GitHubGreenBrush" Color="#FF3FB950" />
+    <SolidColorBrush x:Key="SeamBrush" Color="#40FFFFFF" />
+
     <!-- Hardware levels (good, warning, critical): only on a graph line, a thin bar or a temperature. -->
     <Color x:Key="StatusGoodColor">#FF30D158</Color>
     <Color x:Key="StatusWarningColor">#FFFF9F0A</Color>
@@ -55,6 +68,7 @@
     <FontFamily x:Key="DisplayFont">Segoe UI Variable Display, Segoe UI</FontFamily>
     <FontFamily x:Key="TextFont">Segoe UI Variable Text, Segoe UI</FontFamily>
     <FontFamily x:Key="SmallFont">Segoe UI Variable Small, Segoe UI</FontFamily>
+    <FontFamily x:Key="InterFont">ms-appx:///Assets/Fonts/Inter-Bold.ttf#Inter</FontFamily>
     <FontFamily x:Key="IconFont">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
 
     <Style x:Key="HeroTextStyle" TargetType="TextBlock">

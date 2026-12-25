@@ -4,6 +4,26 @@ All notable changes to Quotalis (called Claudex before 0.7.0) are documented her
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-25
+
+### Added
+
+- **Project names are coloured by where the latest version lives:** green is pushed to a public GitHub repository, blue to a private one, red has uncommitted changes, yellow is committed but not pushed, and purple has no remote and exists only on this PC. A name stays white when GitHub can't say whether a pushed repository is public. The tooltip and screen readers get the same in words. Public or private is asked through the GitHub CLI, one request for all projects, at most every 15 minutes or when a new project appears.
+- **Split view:** the box with a line through it, left of the star, opens Usage and GitHub side by side in an island twice as wide, joined at a middle seam. The choice is remembered.
+- **Every project in your projects folders is listed**, not only those an AI session has worked in: Quotalis looks once at the folders directly beside each followed project, for repositories with a `.gitignore` and a commit.
+
+### Changed
+
+- **The project list has two columns** in the same width, newest first from left to right, still scrolled with the wheel and without a scrollbar.
+- **The selected project's name is three times bigger**; a long name shrinks to fit.
+- **"Clean" is neon green with a black shadow, and uncommitted changes are hot pink**, in the list, the figures, the file names and the compact capsule.
+- **The contribution graph shows the last 15 weeks**, at the bottom right, in four stages from black to white instead of five greens.
+- **The Git page's heading is GitHub's mark and "GitHub" in bold Inter**, as tall as the buttons. The Git tab's icon is GitHub green, and the branch pill is bold cyan.
+
+### Fixed
+
+- A pushed branch without a tracking branch no longer says "Not published" or "local only".
+
 ## [0.11.0] - 2026-12-22
 
 ### Added

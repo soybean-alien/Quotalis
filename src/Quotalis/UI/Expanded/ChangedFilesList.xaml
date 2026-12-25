@@ -47,8 +47,8 @@
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
                         <TextBlock Text="{x:Bind Code}" Style="{StaticResource FineTextStyle}" FontWeight="SemiBold"
-                                   Foreground="{StaticResource CriticalBrush}" />
-                        <TextBlock Grid.Column="1" Text="{x:Bind Path}" Style="{StaticResource FineTextStyle}"
+                                   Foreground="{StaticResource ChangesStatusBrush}" />
+                        <TextBlock Grid.Column="1" Text="{x:Bind Path}" Style="{StaticResource FineTextStyle}" Foreground="{StaticResource ChangesStatusBrush}"
                                    TextTrimming="CharacterEllipsis" ToolTipService.ToolTip="{x:Bind Path}" />
                     </Grid>
                 </DataTemplate>
