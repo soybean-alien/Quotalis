@@ -4,6 +4,18 @@ All notable changes to Quotalis (called Claudex before 0.7.0) are documented her
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-25
+
+### Added
+
+- **The GitHub page follows the session you open in the Claude app**, the moment you click it, not only once that session starts working. A session whose folder has no Git repository (a game mod, a utility, a new project) shows under its own name with its folder, and changes to the normal view by itself once the folder gets a repository.
+
+### Fixed
+
+- **A session working in the background no longer takes over the GitHub page** while you are in another session in the Claude app, and Claude and Codex working side by side no longer take turns on it.
+- **A project you pick by hand stays** until you open a session of another project or work moves to another one.
+- **Gemini shows in the pill's combined usage line**, beside Claude and Codex: on hover during the "Today" slide, and in the resting summary when nothing is starred. The cost under that line now counts Gemini too.
+
 ## [0.12.0] - 2026-12-25
 
 ### Added

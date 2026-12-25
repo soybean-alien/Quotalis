@@ -16,7 +16,7 @@
 ![.NET 10, WinUI 3](https://img.shields.io/badge/.NET%2010-WinUI%203-512BD4.svg)
 
 <p align="center">
-  <img src="docs/assets/hero.gif" alt="Quotalis in action (sample data): the notch, the compact capsule with Claude and Codex, Gemini taking its turn, a Claude Code live activity, the usage view with Claude, Codex and Gemini, hovering and pinning a day in the usage graph, the usage strip, the Today slide, the GitHub page with every project coloured by where it stands, Usage and GitHub side by side, and Git at rest" width="760">
+  <img src="docs/assets/hero.gif" alt="Quotalis in action (sample data): the notch, the compact capsule with Claude, Codex and Gemini, Gemini taking its turn, a Claude Code live activity, the usage view with Claude, Codex and Gemini, hovering and pinning a day in the usage graph, the usage strip, the Today slide, the GitHub page with every project coloured by where it stands, Usage and GitHub side by side, and Git at rest" width="760">
 </p>
 
 <p align="center"><sub>Demo mode with invented data, rendered by the app itself (<code>--snapshot</code>). In the live app, the states morph with springs.</sub></p>
@@ -57,7 +57,7 @@ For every tool, today's **fresh tokens** come with the full breakdown (input, ca
 
 ## Git: every project at a glance
 
-- **The active project** is the one your latest Claude Code or Codex session works in. Worktrees count as their main project, so `.claude/worktrees/…` folders don't crowd the list.
+- **The active project** is the session you open in the Claude app, switched the moment you click it, or else the one your latest Claude Code or Codex session works in. A session without a Git repository, such as a game mod or a new idea, shows under its own name. Worktrees count as their main project, so `.claude/worktrees/…` folders don't crowd the list.
 - **Each project's name says where its latest version lives:** green is on public GitHub, blue on private GitHub, red has uncommitted changes, yellow is committed but not pushed, purple exists only on this PC.
 - **Uncommitted changes in hot pink, "clean" in neon green**, with every changed file one click away (git's letter beside each path: M, A, D, R, U, ?). Routine churn (regenerated stats, line endings, generated files) is listed apart in grey and left out of the count.
 - **Commits to push or pull**, the last commit, the total commit count and unmerged branches.
@@ -131,7 +131,7 @@ The installer isn't code-signed yet, so SmartScreen may ask you to confirm ("Mor
 
 Quotalis is **local-first**: no account, no telemetry, no cloud sync, and it never uploads your prompts or code.
 
-- **Read locally:** Claude Code transcripts (`~/.claude/projects`), Codex rollout files (`~/.codex/sessions`) and Antigravity's transcripts (`~/.gemini/antigravity`). Only usage metadata is taken (token counts, costs, model, times, session ids, working folder); prompts, messages and code are never stored, shown or logged.
+- **Read locally:** Claude Code transcripts (`~/.claude/projects`), Codex rollout files (`~/.codex/sessions`) and Antigravity's transcripts (`~/.gemini/antigravity`). Only usage metadata is taken (token counts, costs, model, times, session ids, working folder); prompts, messages and code are never stored, shown or logged. To follow the session you have open, the GitHub page also reads the Claude app's window title and each session's name, folder and last-opened time.
 - **Stored locally** in `%LOCALAPPDATA%\Quotalis` and `%USERPROFILE%\.quotalis`: a SQLite database of token counts and daily totals, settings and the last plan percentages. Logs hold events and error types, never content or amounts, and are kept 7 days.
 - **Sign-ins never pass through Quotalis:**
   - **claude.ai** keeps its cookies in a browser profile (`.quotalis\claude-signin`); Quotalis never reads their values.

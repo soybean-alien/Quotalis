@@ -57,7 +57,7 @@ SCREENSHOTS = {
 # The hero animation: (snapshot, seconds on screen, caption).
 SEQUENCE = [
     ("20-notch", 1.2, "Out of the way, as a notch"),
-    ("01-compact", 1.4, "Your Claude and Codex limits, at rest"),
+    ("01-compact", 1.4, "Your Claude, Codex and Gemini limits, at rest"),
     ("51-compact-favorites-turn-1", 1.4, "Star Gemini and it takes its turn"),
     ("04-activity-claude", 1.3, "Claude Code at work"),
     ("10-expanded-usage", 3.0, "Claude, Codex and Gemini: plan limits and today's tokens"),

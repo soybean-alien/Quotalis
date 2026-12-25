@@ -61,9 +61,11 @@ public sealed class IslandViewModel : ObservableObject
     // Compact capsule -----------------------------------------------------------------------
 
     // The classic summary (AI usage) is shown when no module is featured.
-    public bool CompactShowClaude => !IsFeaturing && Usage.ShowClaude && ShowProvider(Usage.Claude, Usage.Codex);
+    public bool CompactShowClaude => !IsFeaturing && Usage.ShowClaude && ShowProvider(Usage.Claude, Usage.Codex, Usage.Gemini);
 
-    public bool CompactShowCodex => !IsFeaturing && Usage.ShowCodex && ShowProvider(Usage.Codex, Usage.Claude);
+    public bool CompactShowCodex => !IsFeaturing && Usage.ShowCodex && ShowProvider(Usage.Codex, Usage.Claude, Usage.Gemini);
+
+    public bool CompactShowGemini => !IsFeaturing && Usage.ShowGemini && ShowProvider(Usage.Gemini, Usage.Claude, Usage.Codex);
 
     // Featured module (favorites, or the module opened last) ----------------------------------------
 
@@ -232,7 +234,7 @@ public sealed class IslandViewModel : ObservableObject
         }
     }
 
-    public bool CompactIsEmpty => !IsFeaturing && !CompactShowClaude && !CompactShowCodex;
+    public bool CompactIsEmpty => !IsFeaturing && !CompactShowClaude && !CompactShowCodex && !CompactShowGemini;
 
     public string CompactAccessibleName
     {
@@ -241,6 +243,7 @@ public sealed class IslandViewModel : ObservableObject
             var parts = new List<string> { "Quotalis" };
             if (CompactShowClaude) parts.Add(Usage.Claude.CompactAccessibleText);
             if (CompactShowCodex) parts.Add(Usage.Codex.CompactAccessibleText);
+            if (CompactShowGemini) parts.Add(Usage.Gemini.CompactAccessibleText);
             return string.Join(", ", parts);
         }
     }
@@ -411,7 +414,7 @@ public sealed class IslandViewModel : ObservableObject
                 Activity.Set(ActivityKind.Usage, provider.DisplayName, provider.PeekLine, provider.PlanPeekTrailing, mark: provider.ShortName);
                 break;
             case ModuleId.Git:
-                Activity.Set(ActivityKind.Info, Git.Active?.Name ?? "Git", Git.Active is null ? Git.StateTitle : $"{Git.BranchText} · {Git.CompactDetail}", module: ModuleId.Git);
+                Activity.Set(ActivityKind.Info, Git.Active?.Name ?? "Git", Git.Active is null ? Git.StateTitle : Git.CompactDetail.Length == 0 ? Git.BranchText : $"{Git.BranchText} · {Git.CompactDetail}", module: ModuleId.Git);
                 break;
         }
     }
@@ -420,9 +423,9 @@ public sealed class IslandViewModel : ObservableObject
     /// A provider appears in the capsule when it has something to say today. When nothing else is shown, a detected
     /// Claude Code still anchors the capsule.
     /// </summary>
-    private static bool ShowProvider(AiProviderViewModel provider, AiProviderViewModel other) =>
+    private static bool ShowProvider(AiProviderViewModel provider, params AiProviderViewModel[] others) =>
         provider.IsWorthShowingCompact
-        || (!(other.IsEnabled && other.IsWorthShowingCompact) && provider.Kind == Core.Models.AiProviderKind.Claude && provider.IsReady);
+        || (!others.Any(o => o.IsEnabled && o.IsWorthShowingCompact) && provider.Kind == Core.Models.AiProviderKind.Claude && provider.IsReady);
 
     private void OnCompactChanged()
     {
@@ -444,6 +447,7 @@ public sealed class IslandViewModel : ObservableObject
         OnPrimaryChanged(_compactModule);
         OnPropertyChanged(nameof(CompactShowClaude));
         OnPropertyChanged(nameof(CompactShowCodex));
+        OnPropertyChanged(nameof(CompactShowGemini));
         OnPropertyChanged(nameof(CompactIsEmpty));
         OnPropertyChanged(nameof(CompactAccessibleName));
     }

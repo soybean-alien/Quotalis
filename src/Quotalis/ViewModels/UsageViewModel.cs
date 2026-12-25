@@ -202,12 +202,20 @@ public sealed class UsageViewModel : ObservableObject
                 parts.Add($"Codex {Codex.CompactValue}");
             }
 
+            if (Gemini.IsReady && ShowGemini)
+            {
+                parts.Add($"Gemini {Gemini.CompactValue}");
+            }
+
             return parts.Count == 0 ? "No AI usage detected" : string.Join("   ", parts);
         }
     }
 
     /// <summary>Mark for the peek: the tool with more fresh tokens today.</summary>
-    public string PeekMark => ShowCodex && Codex.IsReady && (!ShowClaude || !Claude.IsReady || Codex.Snapshot.Today.Fresh > Claude.Snapshot.Today.Fresh) ? "Codex" : "Claude";
+    public string PeekMark => new[] { Claude, Codex, Gemini }
+        .Where(p => p.IsEnabled && p.IsReady)
+        .OrderByDescending(p => p.Snapshot.Today.Fresh) // stable: a tie keeps this order
+        .FirstOrDefault()?.ShortName ?? "Claude";
 
     public string PeekSubtitle
     {
@@ -215,7 +223,7 @@ public sealed class UsageViewModel : ObservableObject
         {
             decimal total = 0;
             var any = false;
-            foreach (var p in new[] { Claude, Codex })
+            foreach (var p in new[] { Claude, Codex, Gemini })
             {
                 if (p.IsEnabled && p.IsReady && p.Snapshot.ApiValueUsd is { } v)
                 {
@@ -224,7 +232,7 @@ public sealed class UsageViewModel : ObservableObject
                 }
             }
 
-            return any ? $"{DisplayFormat.Usd(total)} estimated API equivalent today" : "Claude Code and Codex usage appears here";
+            return any ? $"{DisplayFormat.Usd(total)} estimated API equivalent today" : "Claude, Codex and Gemini usage appears here";
         }
     }
 
@@ -518,5 +526,6 @@ public sealed class UsageViewModel : ObservableObject
         OnPropertyChanged(nameof(HasAnyProvider));
         OnPropertyChanged(nameof(PeekTitle));
         OnPropertyChanged(nameof(PeekSubtitle));
+        OnPropertyChanged(nameof(PeekMark));
     }
 }
