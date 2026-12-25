@@ -32,8 +32,11 @@
                                        Visibility="{x:Bind ViewModel.HasCompactPrimaryValue, Mode=OneWay}" />
                 <TextBlock Text="·" Style="{StaticResource LabelTextStyle}" Foreground="{StaticResource TextTertiaryBrush}"
                            Visibility="{x:Bind ViewModel.HasCompactPrimaryDetail, Mode=OneWay}" VerticalAlignment="Center" />
-                <TextBlock Text="{x:Bind ViewModel.CompactPrimaryDetail, Mode=OneWay}" Style="{StaticResource LabelTextStyle}" Foreground="{StaticResource TextSecondaryBrush}"
-                           Visibility="{x:Bind ViewModel.HasCompactPrimaryDetail, Mode=OneWay}" VerticalAlignment="Center" />
+                <!-- Git's status, in the Git page's colours: neon green on a black shadow when clean, hot pink with changes. -->
+                <components:ShadowText Text="{x:Bind ViewModel.CompactPrimaryDetail, Mode=OneWay}" TextStyle="{StaticResource LabelTextStyle}"
+                                       Visibility="{x:Bind ViewModel.CompactDetailIsClean, Mode=OneWay}" VerticalAlignment="Center" />
+                <TextBlock Text="{x:Bind ViewModel.CompactPrimaryDetail, Mode=OneWay}" Style="{StaticResource LabelTextStyle}" Foreground="{StaticResource ChangesStatusBrush}"
+                           Visibility="{x:Bind ViewModel.CompactDetailIsDirty, Mode=OneWay}" VerticalAlignment="Center" />
             </StackPanel>
 
             <!-- Classic summary when nothing is featured. -->

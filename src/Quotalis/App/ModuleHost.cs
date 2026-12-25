@@ -23,6 +23,9 @@ internal sealed class ModuleHost : IDisposable
     private readonly GitService _git = new();
     private DateTimeOffset _contributionsReadAt = DateTimeOffset.MinValue;
     private bool _contributionsBusy;
+    private readonly HashSet<string> _visibilityAsked = new(StringComparer.OrdinalIgnoreCase);
+    private DateTimeOffset _visibilityReadAt = DateTimeOffset.MinValue;
+    private bool _visibilityBusy;
 
     public ModuleHost(DispatcherQueue dispatcher, ModuleViewModels vms, IslandViewModel island, SettingsStore settings, bool demo)
     {
@@ -74,14 +77,16 @@ internal sealed class ModuleHost : IDisposable
         }
     }
 
-    /// <summary>The expanded island shows <paramref name="tab"/> (null: collapsed).</summary>
-    public void OnPanelVisible(IslandTab? tab)
+    /// <summary>The expanded island shows <paramref name="tabs"/> (none: collapsed; two in the split view).</summary>
+    public void OnPanelsVisible(IReadOnlyList<IslandTab> tabs)
     {
-        _git.SetVisible(tab == IslandTab.Git);
-        if (!_demo && tab == IslandTab.Git)
+        var visible = tabs.Contains(IslandTab.Git);
+        _git.SetVisible(visible);
+        if (!_demo && visible)
         {
             _ = _git.RefreshAsync();
             _ = RefreshContributionsAsync();
+            _ = RefreshVisibilityAsync(opened: true);
         }
     }
 
@@ -134,9 +139,48 @@ internal sealed class ModuleHost : IDisposable
         }
     }
 
+    /// <summary>
+    /// Which followed repositories are public, for the colour of their names: asked when a new one appears, and at most
+    /// every 15 minutes when the panel opens. Call on the UI thread.
+    /// </summary>
+    private async Task RefreshVisibilityAsync(bool opened)
+    {
+        List<string> Names() => _git.Repositories.Select(r => r.GitHubRepository).OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        var due = opened && DateTimeOffset.UtcNow - _visibilityReadAt >= GitHubVisibilityReader.RefreshEvery;
+        if (_visibilityBusy || Names() is not { Count: > 0 } known || (!due && known.All(_visibilityAsked.Contains)))
+        {
+            return;
+        }
+
+        _visibilityBusy = true;
+        try
+        {
+            // Repositories are read one by one at startup: wait a moment, then ask about all of them at once.
+            await Task.Delay(TimeSpan.FromSeconds(1.5));
+            var names = Names();
+            _visibilityAsked.UnionWith(names);
+            var visibility = await GitHubVisibilityReader.ReadAsync(names);
+            Log.Info("git", "GitHub visibility", new { asked = names.Count, known = visibility?.Count ?? 0 });
+            if (visibility is not null)
+            {
+                _visibilityReadAt = DateTimeOffset.UtcNow;
+                _git.SetVisibility(visibility);
+            }
+        }
+        catch (Exception ex)
+        {
+            Log.Warn("git", "GitHub visibility could not be read", new { error = ex.GetType().Name });
+        }
+        finally
+        {
+            _visibilityBusy = false;
+        }
+    }
+
     private void UpdateGit()
     {
         _vms.Git.Update(_git.Status, _git.Repositories, DateTimeOffset.UtcNow);
+        _ = RefreshVisibilityAsync(opened: false);
         _island.EnsureValidTab();
     }
 

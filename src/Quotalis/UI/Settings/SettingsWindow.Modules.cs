@@ -21,7 +21,7 @@ public sealed partial class SettingsWindow
     {
         ModuleId.Claude => "Token usage and API equivalent from local Claude Code logs.",
         ModuleId.Codex => "Token usage, rate limits and API equivalent from local Codex logs.",
-        ModuleId.Git => "Branch, changes and last commit of your current project. Local only.",
+        ModuleId.Git => "Branch, changes and last commit of every project, and your GitHub contributions.",
         ModuleId.Gemini => "Token usage, plan limits and API equivalent from Google Antigravity's local logs and its CLI (agy).",
         _ => string.Empty,
     };

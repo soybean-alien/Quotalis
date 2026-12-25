@@ -124,6 +124,10 @@ public sealed class IslandViewModel : ObservableObject
 
     public bool HasCompactPrimaryDetail => CompactPrimaryDetail.Length > 0;
 
+    public bool CompactDetailIsClean => HasCompactPrimaryDetail && Git.ActiveIsClean;
+
+    public bool CompactDetailIsDirty => HasCompactPrimaryDetail && Git.ActiveIsDirty;
+
     public bool CompactPrimaryShowsIcon => IsFeaturing;
 
     public string CompactPrimaryAccessibleName => _compactTotal
@@ -221,6 +225,8 @@ public sealed class IslandViewModel : ObservableObject
             OnPropertyChanged(nameof(HasCompactPrimaryValue));
             OnPropertyChanged(nameof(CompactPrimaryDetail));
             OnPropertyChanged(nameof(HasCompactPrimaryDetail));
+            OnPropertyChanged(nameof(CompactDetailIsClean));
+            OnPropertyChanged(nameof(CompactDetailIsDirty));
             OnPropertyChanged(nameof(CompactPrimaryShowsIcon));
             OnPropertyChanged(nameof(CompactPrimaryAccessibleName));
         }

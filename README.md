@@ -2,7 +2,7 @@
 
 ![Quotalis: three tools, one quiet capsule, on Windows and Linux](docs/assets/banner.png)
 
-<p align="center"><img src="docs/assets/Quotalis-Stack.svg" alt="Built with C# 96.5%, PowerShell 1.8% (GitHub language breakdown)"></p>
+<p align="center"><img src="docs/assets/Quotalis-Stack.svg" alt="Built with C# 96.7%, PowerShell 1.8% (GitHub language breakdown)"></p>
 
 > Quotalis by **soybean_alien**. [CHANGELOG.md](CHANGELOG.md) has the whole story.
 
@@ -16,7 +16,7 @@
 ![.NET 10, WinUI 3](https://img.shields.io/badge/.NET%2010-WinUI%203-512BD4.svg)
 
 <p align="center">
-  <img src="docs/assets/hero.gif" alt="Quotalis in action (sample data): the notch, the compact capsule with Claude and Codex, Gemini taking its turn, a Claude Code live activity, the usage view with Claude, Codex and Gemini, hovering and pinning a day in the usage graph, the usage strip, the Today slide, the Git project list with uncommitted files, and Git at rest" width="760">
+  <img src="docs/assets/hero.gif" alt="Quotalis in action (sample data): the notch, the compact capsule with Claude and Codex, Gemini taking its turn, a Claude Code live activity, the usage view with Claude, Codex and Gemini, hovering and pinning a day in the usage graph, the usage strip, the Today slide, the GitHub page with every project coloured by where it stands, Usage and GitHub side by side, and Git at rest" width="760">
 </p>
 
 <p align="center"><sub>Demo mode with invented data, rendered by the app itself (<code>--snapshot</code>). In the live app, the states morph with springs.</sub></p>
@@ -58,12 +58,15 @@ For every tool, today's **fresh tokens** come with the full breakdown (input, ca
 ## Git: every project at a glance
 
 - **The active project** is the one your latest Claude Code or Codex session works in. Worktrees count as their main project, so `.claude/worktrees/…` folders don't crowd the list.
-- **Uncommitted changes in red, "clean" in green**, with every changed file one click away (git's letter beside each path: M, A, D, R, U, ?). Routine churn (regenerated stats, line endings, generated files) is listed apart in grey and left out of the count.
+- **Each project's name says where its latest version lives:** green is on public GitHub, blue on private GitHub, red has uncommitted changes, yellow is committed but not pushed, purple exists only on this PC.
+- **Uncommitted changes in hot pink, "clean" in neon green**, with every changed file one click away (git's letter beside each path: M, A, D, R, U, ?). Routine churn (regenerated stats, line endings, generated files) is listed apart in grey and left out of the count.
 - **Commits to push or pull**, the last commit, the total commit count and unmerged branches.
-- **A project list that never runs out:** every project Quotalis has followed, newest first, scrolling with the wheel. New projects in your projects folders are picked up on their own once they have a `.gitignore` and a first commit.
-- **Your GitHub contributions** (41 weeks) through the GitHub CLI's own sign-in, if you use it.
+- **A project list that never runs out:** every project in the folders your AI sessions work in, in two columns, scrolling with the wheel. New projects in your projects folders are picked up on their own once they have a `.gitignore` and a first commit.
+- **Your GitHub contributions** (the last 15 weeks) through the GitHub CLI's own sign-in, if you use it.
 
-Local only, through Git for Windows.
+- **Split view:** the box with a line through it, beside the star, shows Usage and GitHub side by side.
+
+Local, through Git for Windows. Only the contributions and whether a repository is public come from GitHub.
 
 ## The island
 
@@ -82,8 +85,12 @@ Every module in detail: [docs/MODULES.md](docs/MODULES.md).
 | Claude, Codex and Gemini | The usage strip |
 |---|---|
 | <img src="docs/assets/usage-tooltip.png" alt="Usage view (sample data): Claude, Codex and Gemini plan usage and today's tokens, the green cost totals, the usage graph and a pinned day split by tool" width="400"> | <img src="docs/assets/usage-strip.png" alt="The usage strip (sample data): plan usage for Claude, Codex and Gemini, the green cost totals and the graph" width="400"> |
-| **Git** | **The capsule** |
-| <img src="docs/assets/expanded-git.png" alt="Git (sample data): the active project with its uncommitted files, push state and commit count, other projects below with their own changes, and the GitHub contribution graph" width="400"> | <img src="docs/assets/compact-featured-claude.png" alt="Compact capsule featuring Claude (sample data): today's fresh tokens and plan usage" width="400"><br><img src="docs/assets/compact-featured-gemini.png" alt="Compact capsule featuring Gemini (sample data): today's fresh tokens and plan usage" width="400"><br><img src="docs/assets/notch.png" alt="The notch in the screen edge" width="100"> |
+| **GitHub** | **The capsule** |
+| <img src="docs/assets/expanded-git.png" alt="GitHub page (sample data): the active project with its uncommitted files, every other project in two columns coloured by where its latest version lives, and the last 15 weeks of contributions" width="400"> | <img src="docs/assets/compact-featured-claude.png" alt="Compact capsule featuring Claude (sample data): today's fresh tokens and plan usage" width="400"><br><img src="docs/assets/compact-featured-gemini.png" alt="Compact capsule featuring Gemini (sample data): today's fresh tokens and plan usage" width="400"><br><img src="docs/assets/notch.png" alt="The notch in the screen edge" width="100"> |
+
+**Split view:** Usage and GitHub side by side.
+
+<p align="center"><img src="docs/assets/split-view.png" alt="Split view (sample data): the Usage page on the left and the GitHub page on the right, joined at a middle seam" width="820"></p>
 
 <sub>All screenshots show demo data.</sub>
 
@@ -130,7 +137,7 @@ Quotalis is **local-first**: no account, no telemetry, no cloud sync, and it nev
   - **claude.ai** keeps its cookies in a browser profile (`.quotalis\claude-signin`); Quotalis never reads their values.
   - **ChatGPT** is handled by the locally installed Codex in its own profile (`.quotalis\chatgpt-signin`).
   - **Google** belongs to Antigravity's CLI: Settings runs `agy login`, which opens Google's page in your browser and keeps the token itself. Quotalis only asks `agy` whether it's signed in and as whom.
-  - The updater needs no sign-in; the GitHub contribution graph uses the GitHub CLI's own.
+  - The updater needs no sign-in; the GitHub contribution graph and the public or private check use the GitHub CLI's own.
 - **Network:** only what you switch on: claude.ai's usage page, Codex's ChatGPT requests, `agy` asking Google for plan usage, the update check and the GitHub CLI. None of these readings sends a message to an AI model, so none counts against your limits.
 - **Camera and microphone:** only "in use or not", from Windows' consent store; app names are never stored or shown.
 
@@ -247,7 +254,7 @@ No dates; priorities follow feedback.
 - Made by **soybean_alien**. Licensed under the **MIT License** (see [LICENSE](LICENSE)).
 - Third-party components keep their own licenses: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 - Built on [.NET 10](https://github.com/dotnet/runtime) and [WinUI 3 / Windows App SDK](https://github.com/microsoft/WindowsAppSDK).
-- Claude is a trademark of Anthropic, Codex and ChatGPT of OpenAI, and Gemini and Antigravity of Google. Quotalis is an unofficial project and isn't affiliated with or endorsed by any of them. Claude Code, Codex and Gemini are shown with the Claude, OpenAI and Google Gemini marks (from Simple Icons, CC0).
-- **AI disclosure:** Quotalis was designed with and written by **Claude Code (Anthropic: Claude Opus 5.5 and Claude Fable 5.2)**, with some releases by **Codex (OpenAI)**, directed and tested in the real app by the author on Windows 11. The Linux edition was tested in a virtual machine with made-up usage.
+- Claude is a trademark of Anthropic, Codex and ChatGPT of OpenAI, Gemini and Antigravity of Google, and GitHub of GitHub, Inc. Quotalis is an unofficial project and isn't affiliated with or endorsed by any of them. Claude Code, Codex, Gemini and GitHub are shown with the Claude, OpenAI, Google Gemini and GitHub marks (from Simple Icons, CC0).
+- **AI disclosure:** Quotalis was designed with and written by **Claude Code (Anthropic: Claude Opus 5.5, Claude Opus 5.6 and Claude Fable 5.2)**, with some releases by **Codex (OpenAI)**, directed and tested in the real app by the author on Windows 11. The Linux edition was tested in a virtual machine with made-up usage.
 
 The design follows an [Apple design analysis](docs/design/apple-design-analysis.md), the [Taste Skill](https://github.com/Leonxlnx/taste-skill) and the [Vercel Web Interface Guidelines](https://github.com/vercel-labs/web-interface-guidelines).

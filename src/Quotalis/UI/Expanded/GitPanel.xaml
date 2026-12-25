@@ -8,6 +8,37 @@
     xmlns:local="using:Quotalis.UI.Expanded"
     xmlns:vm="using:Quotalis.ViewModels">
 
+    <UserControl.Resources>
+        <DataTemplate x:Key="ProjectTemplate" x:DataType="vm:GitRepoRow">
+            <StackPanel>
+                <Button Style="{StaticResource IslandRowButtonStyle}" Height="50" Margin="-10,0" Tag="{x:Bind Root}" Click="OnSelectRepo"
+                        AutomationProperties.Name="{x:Bind AccessibleName}" ToolTipService.ToolTip="{x:Bind StateText}"
+                        HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+                    <Grid ColumnSpacing="8" RowSpacing="1">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <TextBlock Text="{x:Bind Name}" Style="{StaticResource CaptionTextStyle}" FontWeight="SemiBold" Foreground="{x:Bind local:ProjectColors.For(State)}" />
+                        <TextBlock Grid.Column="1" Style="{StaticResource FineTextStyle}" Foreground="{StaticResource ChangesStatusBrush}" VerticalAlignment="Center" HorizontalAlignment="Right"
+                                   Visibility="{x:Bind IsDirty}">
+                            <Run Text="{x:Bind ChangedNumber}" FontWeight="SemiBold" /><Run Text="{x:Bind ChangedCaption}" />
+                        </TextBlock>
+                        <components:ShadowText Grid.Column="1" Text="clean" TextStyle="{StaticResource FineTextStyle}" HorizontalAlignment="Right" VerticalAlignment="Center" Visibility="{x:Bind IsClean}" />
+                        <TextBlock Grid.Row="1" Text="{x:Bind Pending}" Style="{StaticResource FineTextStyle}" />
+                        <TextBlock Grid.Row="1" Grid.Column="1" Text="{x:Bind Branch}" Style="{StaticResource FineTextStyle}" MaxWidth="110" HorizontalAlignment="Right" />
+                    </Grid>
+                </Button>
+                <local:ChangedFilesList Row="{x:Bind}" />
+                <local:ChangedFilesList Row="{x:Bind}" Routine="True" />
+            </StackPanel>
+        </DataTemplate>
+    </UserControl.Resources>
+
     <Grid>
         <local:ModuleStateView x:Name="StateView" Visibility="{x:Bind ViewModel.ShowState, Mode=OneWay}" />
 
@@ -17,18 +48,23 @@
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <TextBlock Text="{x:Bind ViewModel.RepoName, Mode=OneWay}" Style="{StaticResource TitleTextStyle}" VerticalAlignment="Center" />
-                <Border Grid.Column="1" Height="24" Padding="10,0" CornerRadius="12" Background="{StaticResource SurfaceRaisedBrush}" MaxWidth="180">
+                <!-- Three times the title size, in the colour of where the latest version lives. A long name shrinks to fit. -->
+                <Viewbox StretchDirection="DownOnly" Stretch="Uniform" HorizontalAlignment="Left" Height="54">
+                    <TextBlock Text="{x:Bind ViewModel.RepoName, Mode=OneWay}" Style="{StaticResource TitleTextStyle}" FontSize="45" LineHeight="54"
+                               Foreground="{x:Bind local:ProjectColors.For(ViewModel.ActiveState), Mode=OneWay}"
+                               ToolTipService.ToolTip="{x:Bind ViewModel.ActiveStateText, Mode=OneWay}" />
+                </Viewbox>
+                <Border Grid.Column="1" Height="24" Padding="10,0" CornerRadius="12" VerticalAlignment="Center" Background="{StaticResource SurfaceRaisedBrush}" MaxWidth="180">
                     <TextBlock Text="{x:Bind ViewModel.BranchText, Mode=OneWay}" Style="{StaticResource CaptionTextStyle}" VerticalAlignment="Center"
-                               Foreground="{StaticResource TextPrimaryBrush}" />
+                               FontWeight="Bold" Foreground="{StaticResource BranchPillBrush}" />
                 </Border>
             </Grid>
 
-            <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,12,0,0">
-                <TextBlock Text="{x:Bind ViewModel.ChangesFigure, Mode=OneWay}" Style="{StaticResource FigureTextStyle}" Foreground="{StaticResource CriticalBrush}"
+            <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,6,0,0">
+                <TextBlock Text="{x:Bind ViewModel.ChangesFigure, Mode=OneWay}" Style="{StaticResource FigureTextStyle}" Foreground="{StaticResource ChangesStatusBrush}"
                            Visibility="{x:Bind ViewModel.ActiveIsDirty, Mode=OneWay}" />
-                <TextBlock Text="{x:Bind ViewModel.ChangesFigure, Mode=OneWay}" Style="{StaticResource FigureTextStyle}" Foreground="{StaticResource SuccessBrush}"
-                           Visibility="{x:Bind ViewModel.ActiveIsClean, Mode=OneWay}" />
+                <components:ShadowText Text="{x:Bind ViewModel.ChangesFigure, Mode=OneWay}" TextStyle="{StaticResource FigureTextStyle}"
+                                       Visibility="{x:Bind ViewModel.ActiveIsClean, Mode=OneWay}" />
                 <TextBlock Text="{x:Bind ViewModel.ChangesCaption, Mode=OneWay}" Style="{StaticResource CaptionTextStyle}" VerticalAlignment="Bottom" Margin="0,0,0,5" />
             </StackPanel>
             <TextBlock Text="{x:Bind ViewModel.ChangesDetail, Mode=OneWay}" Style="{StaticResource FineTextStyle}" Margin="0,1,0,0" />
@@ -68,65 +104,47 @@
                     <TextBlock Text="{x:Bind ViewModel.ProjectsCountText, Mode=OneWay}" Style="{StaticResource FineTextStyle}" />
                     <TextBlock Text="Scroll for more, click one to switch" Style="{StaticResource FineTextStyle}" HorizontalAlignment="Right" />
                 </Grid>
-                <!-- Every followed project with commits, newest first. No scrollbar is drawn; the mouse wheel and touch scroll it. -->
+                <!-- Every followed project with commits, newest first, in two columns read left to right. No scrollbar is drawn; the
+                     mouse wheel and touch scroll both columns together. Two separate columns, so an open file list on one
+                     side leaves no hole on the other. -->
                 <ScrollViewer MaxHeight="330" VerticalScrollBarVisibility="Hidden" VerticalScrollMode="Enabled"
                               HorizontalScrollMode="Disabled" HorizontalScrollBarVisibility="Disabled" IsTabStop="False" Margin="-10,0">
-                <ItemsControl ItemsSource="{x:Bind ViewModel.Others, Mode=OneWay}" IsTabStop="False" Margin="10,0">
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate x:DataType="vm:GitRepoRow">
-                            <StackPanel>
-                            <Button Style="{StaticResource IslandRowButtonStyle}" Height="50" Margin="-10,0" Tag="{x:Bind Root}" Click="OnSelectRepo"
-                                    AutomationProperties.Name="{x:Bind Name}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
-                                <Grid ColumnSpacing="8" RowSpacing="1">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="Auto" />
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="Auto" />
-                                    </Grid.ColumnDefinitions>
-                                    <Grid.RowDefinitions>
-                                        <RowDefinition Height="Auto" />
-                                        <RowDefinition Height="Auto" />
-                                    </Grid.RowDefinitions>
-                                    <TextBlock Text="{x:Bind Name}" Style="{StaticResource CaptionTextStyle}" Foreground="{StaticResource TextPrimaryBrush}" MaxWidth="320" />
-                                    <TextBlock Grid.Column="1" Text="{x:Bind Branch}" Style="{StaticResource FineTextStyle}" VerticalAlignment="Center" />
-                                    <TextBlock Grid.Column="2" Style="{StaticResource FineTextStyle}" VerticalAlignment="Center" Visibility="{x:Bind IsDirty}">
-                                        <Run Text="{x:Bind ChangedNumber}" Foreground="{StaticResource CriticalBrush}" FontWeight="SemiBold" /><Run Text="{x:Bind ChangedCaption}" />
-                                    </TextBlock>
-                                    <TextBlock Grid.Column="2" Text="clean" Style="{StaticResource FineTextStyle}" Foreground="{StaticResource SuccessBrush}"
-                                               VerticalAlignment="Center" Visibility="{x:Bind IsClean}" />
-                                    <TextBlock Grid.Row="1" Grid.ColumnSpan="3" Text="{x:Bind Pending}" Style="{StaticResource FineTextStyle}" />
-                                </Grid>
-                            </Button>
-                            <local:ChangedFilesList Row="{x:Bind}" />
-                            <local:ChangedFilesList Row="{x:Bind}" Routine="True" />
-                            </StackPanel>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
+                    <Grid Margin="10,0" ColumnSpacing="28">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <ItemsControl ItemsSource="{x:Bind ViewModel.LeftColumn, Mode=OneWay}" ItemTemplate="{StaticResource ProjectTemplate}" IsTabStop="False" />
+                        <ItemsControl Grid.Column="1" ItemsSource="{x:Bind ViewModel.RightColumn, Mode=OneWay}" ItemTemplate="{StaticResource ProjectTemplate}" IsTabStop="False" />
+                    </Grid>
                 </ScrollViewer>
             </StackPanel>
 
-            <!-- soybean-alien's GitHub contributions, like the usage heatmap but in GitHub's greens. -->
-            <StackPanel Margin="0,16,0,0" Spacing="6" Visibility="{x:Bind ViewModel.HasContributions, Mode=OneWay}">
-                <Rectangle Height="1" Fill="{StaticResource DividerBrush}" Margin="0,0,0,4" />
-                <Grid>
-                    <TextBlock Text="{x:Bind ViewModel.ContributionsTitle}" Style="{StaticResource FineTextStyle}" />
-                    <TextBlock Text="{x:Bind ViewModel.ContributionsTotal, Mode=OneWay}" Style="{StaticResource FineTextStyle}" HorizontalAlignment="Right" />
-                </Grid>
-                <components:ContributionHeatmap x:Name="Contributions" HorizontalAlignment="Left" />
-                <Grid>
-                    <TextBlock Text="{x:Bind ViewModel.ContributionsSummary, Mode=OneWay}" Style="{StaticResource FineTextStyle}" VerticalAlignment="Center" />
-                    <StackPanel Orientation="Horizontal" Spacing="3" HorizontalAlignment="Right" VerticalAlignment="Center" AutomationProperties.AccessibilityView="Raw">
+            <!-- soybean-alien's GitHub contributions: the last 15 weeks in black and white, at the right; the words at the left. -->
+            <StackPanel Margin="0,12,0,0" Spacing="10" Visibility="{x:Bind ViewModel.HasContributions, Mode=OneWay}">
+                <Rectangle Height="1" Fill="{StaticResource DividerBrush}" />
+                <Grid ColumnSpacing="16">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="{x:Bind ViewModel.ContributionsTitle}" Style="{StaticResource FineTextStyle}" />
+                        <TextBlock Text="{x:Bind ViewModel.ContributionsTotal, Mode=OneWay}" Style="{StaticResource FineTextStyle}" />
+                        <TextBlock Text="{x:Bind ViewModel.ContributionsSummary, Mode=OneWay}" Style="{StaticResource FineTextStyle}" />
+                        <TextBlock Text="{x:Bind ViewModel.ContributionsReadout, Mode=OneWay}" Style="{StaticResource FineTextStyle}" Foreground="{StaticResource TextSecondaryBrush}"
+                                   TextWrapping="Wrap" MaxLines="2" />
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="3" VerticalAlignment="Bottom" AutomationProperties.AccessibilityView="Raw">
                         <TextBlock Text="Less" Style="{StaticResource FineTextStyle}" Margin="0,0,4,0" />
-                        <Rectangle Width="9" Height="9" RadiusX="2" RadiusY="2" Fill="#FF161B22" />
-                        <Rectangle Width="9" Height="9" RadiusX="2" RadiusY="2" Fill="#FF0E4429" />
-                        <Rectangle Width="9" Height="9" RadiusX="2" RadiusY="2" Fill="#FF006D32" />
-                        <Rectangle Width="9" Height="9" RadiusX="2" RadiusY="2" Fill="#FF26A641" />
-                        <Rectangle Width="9" Height="9" RadiusX="2" RadiusY="2" Fill="#FF39D353" />
+                        <Rectangle Width="11" Height="11" RadiusX="2" RadiusY="2" Fill="#FF000000" Stroke="#40FFFFFF" />
+                        <Rectangle Width="11" Height="11" RadiusX="2" RadiusY="2" Fill="#FF808080" />
+                        <Rectangle Width="11" Height="11" RadiusX="2" RadiusY="2" Fill="#FFBFBFBF" />
+                        <Rectangle Width="11" Height="11" RadiusX="2" RadiusY="2" Fill="#FFFFFFFF" />
                         <TextBlock Text="More" Style="{StaticResource FineTextStyle}" Margin="4,0,0,0" />
                     </StackPanel>
+                    <components:ContributionHeatmap x:Name="Contributions" Grid.Column="1" HorizontalAlignment="Right" />
                 </Grid>
-                <TextBlock Text="{x:Bind ViewModel.ContributionsReadout, Mode=OneWay}" Style="{StaticResource FineTextStyle}" Foreground="{StaticResource TextSecondaryBrush}" />
             </StackPanel>
             <TextBlock Margin="0,16,0,0" Text="{x:Bind ViewModel.ContributionsNote, Mode=OneWay}" Style="{StaticResource FineTextStyle}" TextWrapping="Wrap" TextTrimming="None"
                        Visibility="{x:Bind ViewModel.HasContributionsNote, Mode=OneWay}" />

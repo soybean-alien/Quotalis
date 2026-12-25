@@ -15,7 +15,9 @@ public static class DemoModules
             Root = @"C:\code\quotalis",
             Branch = "feature/browser-notch",
             HasUpstream = true,
+            HasRemote = true,
             Ahead = 2,
+            Unpushed = 2,
             Modified = 3,
             Untracked = 1,
             Files =
@@ -32,13 +34,13 @@ public static class DemoModules
             GitHubRepository = "soybean-alien/Quotalis",
             UpdatedAt = now,
         },
-        new GitRepoStatus { Root = @"C:\code\robotics-lab", Branch = "main", HasUpstream = true, Commits = 87, UpdatedAt = now,
+        new GitRepoStatus { Root = @"C:\code\robotics-lab", Branch = "main", HasUpstream = true, HasRemote = true, Visibility = GitHubVisibility.Public, Commits = 87, UpdatedAt = now,
             RoutineFiles =
             [
                 new("M", "docs/coverage-badge.svg") { RoutineReason = GitRoutineChanges.NumbersReason },
                 new("M", "data/stats.json") { RoutineReason = "only committed as \u201Cchore: nightly stats\u201D" },
             ] },
-        new GitRepoStatus { Root = @"C:\code\thesis", Branch = "draft", HasUpstream = true, Modified = 5, Staged = 2, Commits = 153, Ahead = 4, UpdatedAt = now,
+        new GitRepoStatus { Root = @"C:\code\thesis", Branch = "draft", HasUpstream = true, HasRemote = true, Unpushed = 4, Modified = 5, Staged = 2, Commits = 153, Ahead = 4, UpdatedAt = now,
             Files =
             [
                 new("M", "chapters/03-method.tex"), new("M", "chapters/04-results.tex"), new("M", "chapters/05-discussion.tex"),
@@ -46,9 +48,15 @@ public static class DemoModules
                 new("A", "figures/ablation.pdf"),
             ] },
         new GitRepoStatus { Root = @"C:\code\home-cloud", Branch = "main", Commits = 12, UnmergedBranches = 1, UpdatedAt = now },
-        new GitRepoStatus { Root = @"C:\code\stream-deck-plugin", Branch = "main", HasUpstream = true, Commits = 240, Behind = 3, UpdatedAt = now },
-        new GitRepoStatus { Root = @"C:\code\podcast-tools", Branch = "main", HasUpstream = true, Commits = 31, Untracked = 2, UpdatedAt = now,
+        new GitRepoStatus { Root = @"C:\code\stream-deck-plugin", Branch = "main", HasUpstream = true, HasRemote = true, Visibility = GitHubVisibility.Private, Commits = 240, Behind = 3, UpdatedAt = now },
+        new GitRepoStatus { Root = @"C:\code\podcast-tools", Branch = "main", HasUpstream = true, HasRemote = true, Commits = 31, Untracked = 2, UpdatedAt = now,
             Files = [new("?", "scripts/trim_silence.py"), new("?", "notes/episode-42.md")] },
+        new GitRepoStatus { Root = @"C:\code\weather-station", Branch = "main", HasUpstream = true, HasRemote = true, Commits = 58, Ahead = 2, Unpushed = 2, UpdatedAt = now },
+        new GitRepoStatus { Root = @"C:\code\recipe-site", Branch = "main", HasUpstream = true, HasRemote = true, Visibility = GitHubVisibility.Public, Commits = 119, UpdatedAt = now },
+        new GitRepoStatus { Root = @"C:\code\dotfiles", Branch = "main", HasUpstream = true, HasRemote = true, Visibility = GitHubVisibility.Private, Commits = 64, UpdatedAt = now },
+        new GitRepoStatus { Root = @"C:\code\photo-archive", Branch = "main", Commits = 9, UpdatedAt = now },
+        new GitRepoStatus { Root = @"C:\code\chess-engine", Branch = "main", HasUpstream = true, HasRemote = true, Visibility = GitHubVisibility.Public, Commits = 302, UpdatedAt = now },
+        new GitRepoStatus { Root = @"C:\code\budget-tracker", Branch = "main", HasRemote = true, Commits = 21, Unpushed = 5, UpdatedAt = now },
     ];
 
     /// <summary>A made-up year of GitHub contributions for demo mode.</summary>

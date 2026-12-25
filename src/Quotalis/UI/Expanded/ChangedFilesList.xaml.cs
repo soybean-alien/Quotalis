@@ -2,6 +2,7 @@ using System.ComponentModel;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media;
 using Quotalis.ViewModels;
 
 namespace Quotalis.UI.Expanded;
@@ -63,6 +64,7 @@ public sealed partial class ChangedFilesList : UserControl
         var files = routine ? row.RoutineFiles : row.Files;
         var open = routine ? row.IsRoutineExpanded : row.IsExpanded;
         Title.Text = title;
+        Title.Foreground = (Brush)Application.Current.Resources[routine ? "TextTertiaryBrush" : "ChangesStatusBrush"];
         Arrow.Glyph = routine ? row.RoutineArrowGlyph : row.ArrowGlyph;
         var template = routine ? (DataTemplate)Resources["RoutineFileTemplate"] : _realTemplate;
         if (FileList.ItemTemplate != template) FileList.ItemTemplate = template;

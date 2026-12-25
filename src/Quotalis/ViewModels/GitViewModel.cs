@@ -98,7 +98,25 @@ public sealed class GitRepoRow : ObservableObject
 
     public bool IsDirty => Changed > 0;
 
-    /// <summary>The count, drawn red; the caption follows in the usual grey.</summary>
+    /// <summary>Where the latest version lives: the colour of the name.</summary>
+    public GitProjectState State { get; init; }
+
+    /// <summary>The colour in words, for the tooltip and screen readers.</summary>
+    public string StateText => Describe(State);
+
+    public string AccessibleName => $"{Name}, {StateText}";
+
+    internal static string Describe(GitProjectState state) => state switch
+    {
+        GitProjectState.Public => "Latest version is on public GitHub",
+        GitProjectState.Private => "Latest version is on private GitHub",
+        GitProjectState.Uncommitted => "Uncommitted changes, this version is not on Git",
+        GitProjectState.NotPushed => "Committed on this PC, not pushed yet",
+        GitProjectState.LocalOnly => "Local only, never sent to Git",
+        _ => "Latest version is pushed",
+    };
+
+    /// <summary>"3" and " changes", drawn hot pink.</summary>
     public string ChangedNumber => Changed.ToString(System.Globalization.CultureInfo.CurrentCulture);
 
     public string ChangedCaption => Changed == 1 ? " change" : " changes";
@@ -112,6 +130,8 @@ public sealed class GitViewModel : ModuleViewModel
 {
     private GitRepoStatus? _active;
     private IReadOnlyList<GitRepoRow> _others = [];
+    private IReadOnlyList<GitRepoRow> _leftColumn = [];
+    private IReadOnlyList<GitRepoRow> _rightColumn = [];
     private GitRepoRow? _activeRow;
     private readonly HashSet<string> _collapsed = new(StringComparer.OrdinalIgnoreCase);
 
@@ -136,7 +156,7 @@ public sealed class GitViewModel : ModuleViewModel
 
     public string ChangesFigure => _active is null ? string.Empty : _active.IsClean ? "Clean" : _active.Changed.ToString(System.Globalization.CultureInfo.CurrentCulture);
 
-    /// <summary>The big figure: red count while there are uncommitted changes, green "Clean" otherwise.</summary>
+    /// <summary>The big figure: a hot pink count while there are uncommitted changes, neon green "Clean" otherwise.</summary>
     public bool ActiveIsClean => _active is { IsClean: true };
 
     public bool ActiveIsDirty => _active is { IsClean: false };
@@ -172,7 +192,9 @@ public sealed class GitViewModel : ModuleViewModel
     public string SyncText => _active switch
     {
         null => string.Empty,
-        { HasUpstream: false } => "Not published",
+        { HasUpstream: false, HasRemote: false } => "Not published",
+        { HasUpstream: false, Unpushed: 0 } => "Up to date",
+        { HasUpstream: false, Unpushed: var u } => $"{u} to push",
         { Ahead: 0, Behind: 0 } => "Up to date",
         { Ahead: var a, Behind: 0 } => $"{a} to push",
         { Ahead: 0, Behind: var b } => $"{b} to pull",
@@ -181,6 +203,8 @@ public sealed class GitViewModel : ModuleViewModel
 
     public string SyncGlyph => _active switch
     {
+        { HasUpstream: false, HasRemote: true, Unpushed: 0 } => "", // check
+        { HasUpstream: false, HasRemote: true } => "", // sync
         { HasUpstream: false } => "", // cloud
         { Ahead: 0, Behind: 0 } => "", // check
         _ => "", // sync
@@ -196,7 +220,8 @@ public sealed class GitViewModel : ModuleViewModel
         {
             if (r.Ahead > 0) parts.Add($"{r.Ahead} to push");
             if (r.Behind > 0) parts.Add($"{r.Behind} to pull");
-            if (!r.HasUpstream) parts.Add("local only");
+            if (!r.HasRemote) parts.Add("local only");
+            else if (!r.HasUpstream && r.Unpushed > 0) parts.Add($"{r.Unpushed} to push");
         }
 
         if (r.UnmergedBranches > 0) parts.Add(DisplayFormat.Count(r.UnmergedBranches, verbose ? "unmerged branch" : "unmerged", verbose ? "unmerged branches" : "unmerged"));
@@ -223,14 +248,24 @@ public sealed class GitViewModel : ModuleViewModel
         new(r.Root, r.Name, r.Branch ?? "detached", r.IsClean ? 0 : r.Changed, pending, r.Files, !_collapsed.Contains(r.Root),
             (root, open) => { if (open) _collapsed.Remove(root); else _collapsed.Add(root); },
             r.RoutineFiles, _routineOpen.Contains(r.Root),
-            (root, open) => { if (open) _routineOpen.Add(root); else _routineOpen.Remove(root); });
+            (root, open) => { if (open) _routineOpen.Add(root); else _routineOpen.Remove(root); })
+        { State = r.State };
+
+    /// <summary>The list runs in two columns, read left to right: newest first, second newest beside it.</summary>
+    public IReadOnlyList<GitRepoRow> LeftColumn => _leftColumn;
+
+    public IReadOnlyList<GitRepoRow> RightColumn => _rightColumn;
+
+    public GitProjectState ActiveState => _active?.State ?? GitProjectState.Pushed;
+
+    public string ActiveStateText => GitRepoRow.Describe(ActiveState);
 
     public bool HasOthers => _others.Count > 0;
 
     public string ProjectsCountText => DisplayFormat.Count(_others.Count + (_active is null ? 0 : 1), "project", "projects");
 
     public string AccessibleSummary => _active is null ? "No repository"
-        : $"{RepoName}, branch {BranchText}, {(_active.IsClean ? "clean" : $"{_active.Changed} {ChangesCaption}")}, {SyncText}";
+        : $"{RepoName}, branch {BranchText}, {(_active.IsClean ? "clean" : $"{_active.Changed} {ChangesCaption}")}, {SyncText}, {ActiveStateText}";
 
     public void Update(ModuleStatus status, IReadOnlyList<GitRepoStatus> repositories, DateTimeOffset now)
     {
@@ -240,6 +275,8 @@ public sealed class GitViewModel : ModuleViewModel
             .Where(r => r.Commits > 0)
             .Select(r => Row(r, CommitCounts(r, verbose: false)))
             .ToList();
+        _leftColumn = _others.Where((_, i) => i % 2 == 0).ToList();
+        _rightColumn = _others.Where((_, i) => i % 2 == 1).ToList();
         _activeRow = _active is null ? null : Row(_active, string.Empty);
         SetStatus(status.IsReady && _active is null ? ModuleStatus.Loading : status);
         OnAllPropertiesChanged();
@@ -249,7 +286,7 @@ public sealed class GitViewModel : ModuleViewModel
 
     // GitHub contributions (soybean-alien's profile calendar) -------------------------------------------
 
-    public const int ContributionWeeks = 41;
+    public const int ContributionWeeks = 15;
 
     private IReadOnlyList<ContributionDay> _contributions = [];
     private string? _contributionsNote;
@@ -281,7 +318,7 @@ public sealed class GitViewModel : ModuleViewModel
             var index = _inspected >= 0 ? _inspected : _pinned;
             if (index < 0 || index >= _contributions.Count)
             {
-                return "Hover a day for its contributions, or click it to keep it here.";
+                return "Hover a day for its contributions, or click to keep it.";
             }
 
             var day = _contributions[index];

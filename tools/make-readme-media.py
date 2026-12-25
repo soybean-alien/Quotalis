@@ -5,8 +5,8 @@
 
 Writes to docs/assets/:
   - the screenshots, copied under stable names (no editing, no mockups)
-  - hero.gif: 1270 x 840, about 21 s: the notch, the capsule, Gemini starred, a live activity, Claude, Codex and
-    Gemini usage, hovering and pinning a day, the usage strip, the Today slide and Git's project list, each with a one-line caption, joined by short
+  - hero.gif: 1270 x 840, about 27 s: the notch, the capsule, Gemini starred, a live activity, Claude, Codex and
+    Gemini usage, hovering and pinning a day, the usage strip, the Today slide Git's project list and the split view, each with a one-line caption, joined by short
     crossfades (the live app morphs with springs instead; see docs/RECORDING.md to record that)
   - hero.png: the expanded usage view on the same stage
 The stage and captions follow the Risograph design language (cream stock, Instrument Serif in navy ink); captions
@@ -44,6 +44,7 @@ SCREENSHOTS = {
     "11-usage-tooltip": "usage-tooltip",
     "12-usage-strip": "usage-strip",
     "10-expanded-git": "expanded-git",
+    "13-split": "split-view",
     "20-notch": "notch",
     "60-privacy-compact-mic": "privacy-compact",
     "30-settings-modules": "settings-modules",
@@ -65,7 +66,8 @@ SEQUENCE = [
     ("80-walk-03-pin", 2.6, "Click to keep it: tokens and API cost per tool"),
     ("12-usage-strip", 2.0, "Or keep the usage strip on screen"),
     ("52-compact-usage-turn-3", 1.5, "Today: every tool's tokens, together"),
-    ("10-expanded-git", 3.0, "Every project, with every uncommitted file"),
+    ("10-expanded-git", 3.0, "Every project, coloured by where it stands"),
+    ("13-split", 2.6, "Or Usage and GitHub, side by side"),
     ("50-compact-git", 1.2, "Git, at rest"),
     ("01-compact", 1.0, "Quotalis"),
 ]
@@ -145,7 +147,19 @@ def hero_gif(snaps, out):
     sample = Image.new("RGB", (CANVAS[0], CANVAS[1] * len(stills)))
     for i, (still, _) in enumerate(stills):
         sample.paste(still, (0, CANVAS[1] * i))
-    palette = sample.quantize(colors=255, method=Image.Quantize.MEDIANCUT)
+    # Small coloured text (project names, statuses) covers few pixels, so it gets its own share of the palette;
+    # otherwise its colours drift, and on the GitHub page they carry meaning.
+    vivid = [p for still, _ in stills for p in still.getdata() if max(p) > 150 and max(p) - min(p) > 0.5 * max(p)]
+    accents = Image.new("RGB", (len(vivid), 1))
+    accents.putdata(vivid)
+    colors = []
+    for part, count in ((sample, 171), (accents, 80)):
+        part = part.quantize(colors=count, method=Image.Quantize.MAXCOVERAGE if part is accents else Image.Quantize.MEDIANCUT)
+        colors += part.getpalette()[:count * 3]
+    # Exact shades the page is known by: hot pink for uncommitted, and the contribution graph's three whites.
+    colors += [255, 105, 180, 255, 255, 255, 191, 191, 191, 128, 128, 128]
+    palette = Image.new("P", (1, 1))
+    palette.putpalette(colors + [0] * (768 - len(colors)))
     quantized = [f.quantize(palette=palette, dither=Image.Dither.NONE) for f in frames]
     quantized[0].save(out, save_all=True, append_images=quantized[1:], duration=durations, loop=0, optimize=True, disposal=1)
 

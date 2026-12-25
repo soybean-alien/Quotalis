@@ -136,11 +136,12 @@ internal sealed class AppHost : IDisposable
             SetRest);
         _window = new IslandWindow(_viewModel, _state, settings.AlwaysOnTop) { SnapshotMode = IsSnapshot };
         _window.SettingsRequested += OpenSettings;
-        _window.VisiblePanelChanged += tab =>
+        _window.SplitViewChanged += split => _settings.Update(s => s.SplitView = split);
+        _window.VisiblePanelsChanged += tabs =>
         {
-            _modules.OnPanelVisible(tab);
+            _modules.OnPanelsVisible(tabs);
             // Re-read Claude's plan file when the Usage panel opens, so a missed file event can't leave it blank.
-            if (tab == ViewModels.IslandTab.Usage)
+            if (tabs.Contains(ViewModels.IslandTab.Usage))
             {
                 _plan?.Refresh();
             }
@@ -263,6 +264,11 @@ internal sealed class AppHost : IDisposable
                 _viewModel.SelectedTab = tab;
                 await Shot("10-expanded-" + tab.ToString().ToLowerInvariant());
             }
+
+            // Usage and GitHub side by side.
+            _window.SetSplitView(true);
+            await Shot("13-split");
+            _window.SetSplitView(false);
 
             // The heatmap tooltip on a busy day (as on hover), then cleared again.
             _viewModel.SelectedTab = IslandTab.Usage;
@@ -903,6 +909,7 @@ internal sealed class AppHost : IDisposable
         _state.KeepExpanded = keep;
         if (!IsSnapshot)
         {
+            _window.SetSplitView(settings.SplitView);
             _window.SetUsageStripMode(!settings.AlwaysDisplayUsage ? UI.Expanded.UsageStripMode.Off
                 : settings.KeepIslandOpen ? UI.Expanded.UsageStripMode.Always : UI.Expanded.UsageStripMode.AtRest);
         }

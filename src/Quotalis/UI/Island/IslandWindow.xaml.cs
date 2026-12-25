@@ -94,7 +94,8 @@ public sealed partial class IslandWindow : Window
         Activity.ViewModel = viewModel.Activity;
         Expanded.ViewModel = viewModel;
         Expanded.SettingsRequested += () => SettingsRequested?.Invoke();
-        Expanded.VisiblePanelChanged += tab => VisiblePanelChanged?.Invoke(tab);
+        Expanded.VisiblePanelsChanged += tabs => VisiblePanelsChanged?.Invoke(tabs);
+        Expanded.SplitViewChanged += split => SplitViewChanged?.Invoke(split);
 
         var resources = Application.Current.Resources;
         _morph = new IslandMorph(SurfaceHost, ContentHost, (Color)resources["IslandFillColor"], (Color)resources["IslandHairlineColor"]);
@@ -129,8 +130,11 @@ public sealed partial class IslandWindow : Window
 
     public event Action? SettingsRequested;
 
-    /// <summary>The module panel on screen changed; null when the island is not expanded.</summary>
-    public event Action<ViewModels.IslandTab?>? VisiblePanelChanged;
+    /// <summary>The module panels on screen changed; none when the island is not expanded.</summary>
+    public event Action<IReadOnlyList<ViewModels.IslandTab>>? VisiblePanelsChanged;
+
+    /// <summary>The user turned the split view on or off with the header button.</summary>
+    public event Action<bool>? SplitViewChanged;
 
     /// <summary>The user dropped the capsule; argument is its rectangle in screen pixels.</summary>
     public event Action<PixelRect>? DragCompleted;
@@ -289,6 +293,9 @@ public sealed partial class IslandWindow : Window
     /// <summary>Expands from outside the island (tray click); keyboard focus lands inside.</summary>
     /// <summary>"Always display usage": how the open island folds into the usage strip.</summary>
     public void SetUsageStripMode(Quotalis.UI.Expanded.UsageStripMode mode) => Expanded.StripMode = mode;
+
+    /// <summary>Usage and GitHub side by side in a double-wide island.</summary>
+    public void SetSplitView(bool split) => Expanded.IsSplit = split;
 
     public void ExpandFromShortcut()
     {

@@ -52,7 +52,7 @@ public sealed partial class ExpandedView : UserControl
         _panels = new()
         {
             [IslandTab.Usage] = UsageView,
-            [IslandTab.Git] = GitView,
+            [IslandTab.Git] = GitScroll,
         };
         ElementCompositionPreview.SetIsTranslationEnabled(TabIndicator, true);
         Tabs.SizeChanged += (_, _) => MoveIndicator(animate: false);
@@ -129,22 +129,97 @@ public sealed partial class ExpandedView : UserControl
         }
 
         _viewModel.Usage.IsCondensed = condensed;
+        ApplySplit(reveal: false);
+    }
+
+    private bool _isSplit;
+
+    /// <summary>The user turned the split view on or off.</summary>
+    public event Action<bool>? SplitViewChanged;
+
+    /// <summary>
+    /// Usage on the left and GitHub on the right, in an island twice as wide with a seam in the middle. The usage strip
+    /// stays one island wide: the split comes back when the strip opens up.
+    /// </summary>
+    public bool IsSplit
+    {
+        get => _isSplit;
+        set
+        {
+            if (_isSplit != value)
+            {
+                _isSplit = value;
+                ApplySplit(reveal: value);
+            }
+        }
+    }
+
+    private bool HasBothTabs => _viewModel is not null && _viewModel.AvailableTabs.Contains(IslandTab.Usage) && _viewModel.AvailableTabs.Contains(IslandTab.Git);
+
+    /// <summary>Two panels are really on screen now.</summary>
+    private bool ShowsSplit => _isSplit && HasBothTabs && !_viewModel.Usage.IsCondensed;
+
+    private void ApplySplit(bool reveal)
+    {
+        if (_viewModel is null)
+        {
+            return;
+        }
+
+        ApplyWidth();
+        ShowSelectedPanel(reveal);
+    }
+
+    private void OnSplit(object sender, RoutedEventArgs e)
+    {
+        var split = !_isSplit;
+        if (split && _stripMode == UsageStripMode.Always && _viewModel.Usage.IsCondensed)
+        {
+            // Only the strip is on screen: open the full island until the pointer leaves, as a tab click does.
+            _temporaryFull = true;
+            _viewModel.Usage.IsCondensed = false;
+        }
+
+        IsSplit = split;
+        SplitViewChanged?.Invoke(split);
+    }
+
+    /// <summary>The box with a line through it: bright while the split view is on.</summary>
+    private void UpdateSplitButton()
+    {
+        SplitButton.Visibility = HasBothTabs ? Visibility.Visible : Visibility.Collapsed;
+        var brush = (Brush)Application.Current.Resources[_isSplit ? "TextPrimaryBrush" : "TextSecondaryBrush"];
+        SplitBox.Stroke = brush;
+        SplitLine.Fill = brush;
+        var label = _isSplit ? "Show one page" : "Show Usage and GitHub side by side";
+        AutomationProperties.SetName(SplitButton, label);
+        ToolTipService.SetToolTip(SplitButton, label);
     }
 
     public event Action? SettingsRequested;
 
     /// <summary>One width for every tab: Usage spreads Claude and Codex across it, Git lists more projects.</summary>
     public const double NormalWidth = 620;
-    public const double WideWidth = NormalWidth;
+
+    /// <summary>The split view: two islands side by side.</summary>
+    public const double WideWidth = 2 * NormalWidth;
 
     private void ApplyWidth()
     {
-        Root.Width = NormalWidth;
+        // Each half keeps the width it has alone; the seam column holds the two inner paddings.
+        var split = ShowsSplit;
+        var padding = Root.Padding.Left + Root.Padding.Right;
+        Root.Width = split ? WideWidth : NormalWidth;
+        SeamColumn.Width = new GridLength(split ? padding : 0);
+        RightColumn.Width = new GridLength(split ? NormalWidth - padding : 0);
+        Seam.Visibility = split ? Visibility.Visible : Visibility.Collapsed;
+        Grid.SetColumn(GitScroll, split ? 2 : 0);
+        Grid.SetColumn(HeaderActions, split ? 2 : 0);
         MoveIndicator(animate: false);
     }
 
-    /// <summary>The panel on screen changed (null when the island is not expanded).</summary>
-    public event Action<IslandTab?>? VisiblePanelChanged;
+    /// <summary>The panels on screen changed (none when the island is not expanded).</summary>
+    public event Action<IReadOnlyList<IslandTab>>? VisiblePanelsChanged;
 
     public IslandViewModel ViewModel
     {
@@ -201,7 +276,7 @@ public sealed partial class ExpandedView : UserControl
     public void OnHidden()
     {
         _isShown = false;
-        VisiblePanelChanged?.Invoke(null);
+        VisiblePanelsChanged?.Invoke([]);
     }
 
     private void RebuildTabs()
@@ -248,6 +323,7 @@ public sealed partial class ExpandedView : UserControl
         }
 
         NoTabsText.Visibility = tabs.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        ApplyWidth();
         ShowSelectedPanel(reveal: false);
         DispatcherQueue.TryEnqueue(() => MoveIndicator(animate: false));
     }
@@ -335,12 +411,18 @@ public sealed partial class ExpandedView : UserControl
 
         var available = _viewModel.AvailableTabs;
         var selected = available.Contains(_viewModel.SelectedTab) ? _viewModel.SelectedTab : (IslandTab?)null;
+        var split = ShowsSplit;
         foreach (var (tab, panel) in _panels)
         {
-            panel.Visibility = tab == selected ? Visibility.Visible : Visibility.Collapsed;
+            panel.Visibility = split || tab == selected ? Visibility.Visible : Visibility.Collapsed;
         }
 
-        SectionName.Text = selected is { } s ? IslandViewModel.TabName(s) : string.Empty;
+        PanelScroll.Visibility = split || selected != IslandTab.Git ? Visibility.Visible : Visibility.Collapsed;
+        var gitAlone = !split && selected == IslandTab.Git;
+        GitTitle.Visibility = gitAlone ? Visibility.Visible : Visibility.Collapsed;
+        SplitGitTitle.Visibility = split ? Visibility.Visible : Visibility.Collapsed;
+        SectionName.Text = split ? IslandViewModel.TabName(IslandTab.Usage) : selected is { } s && !gitAlone ? IslandViewModel.TabName(s) : string.Empty;
+        UpdateSplitButton();
         UpdateStar();
         UpdateSelectedForeground();
         if (selected is { } shown)
@@ -352,7 +434,7 @@ public sealed partial class ExpandedView : UserControl
 
             if (_isShown)
             {
-                VisiblePanelChanged?.Invoke(shown);
+                VisiblePanelsChanged?.Invoke(split ? [IslandTab.Usage, IslandTab.Git] : [shown]);
             }
         }
     }
@@ -393,7 +475,8 @@ public sealed partial class ExpandedView : UserControl
             button.Foreground = selected ? primary : secondary;
             if (button.Content is ModuleIcon icon)
             {
-                icon.Foreground = selected ? primary : secondary;
+                // The Git icon is always GitHub's green; the pill behind it shows the selection.
+                icon.Foreground = tab == IslandTab.Git ? (Brush)Application.Current.Resources["GitHubGreenBrush"] : selected ? primary : secondary;
             }
 
             AutomationProperties.SetItemStatus(button, selected ? "Selected" : string.Empty);

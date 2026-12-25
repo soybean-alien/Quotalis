@@ -2,6 +2,28 @@ using System.Globalization;
 
 namespace Quotalis.Core.Git;
 
+/// <summary>Where a project's latest version lives; the Git tab colours its name by this.</summary>
+public enum GitProjectState
+{
+    /// <summary>Pushed, but GitHub hasn't said whether the repository is public (or it isn't on GitHub).</summary>
+    Pushed,
+
+    /// <summary>The latest commit is on a public GitHub repository.</summary>
+    Public,
+
+    /// <summary>The latest commit is on a private GitHub repository.</summary>
+    Private,
+
+    /// <summary>There are uncommitted changes, so this version is not on Git.</summary>
+    Uncommitted,
+
+    /// <summary>Everything is committed, but the latest commits have not been pushed.</summary>
+    NotPushed,
+
+    /// <summary>No remote at all: the project only exists on this PC.</summary>
+    LocalOnly,
+}
+
 /// <summary>One repository as the Git module shows it: counts and changed paths, no diffs.</summary>
 public sealed record GitRepoStatus
 {
@@ -56,6 +78,27 @@ public sealed record GitRepoStatus
 
     /// <summary>"owner/name" of a GitHub origin remote, if any.</summary>
     public string? GitHubRepository { get; init; }
+
+    /// <summary>An origin remote is set, on GitHub or elsewhere.</summary>
+    public bool HasRemote { get; init; }
+
+    /// <summary>Commits on the checked-out branch that no branch of origin has. Independent of the branch's tracking setting,
+    /// which many pushed repositories don't have.</summary>
+    public int Unpushed { get; init; }
+
+    /// <summary>Whether the GitHub repository is public (filled in by <see cref="GitService"/>).</summary>
+    public GitHubVisibility Visibility { get; init; }
+
+    public GitProjectState State =>
+        !IsClean ? GitProjectState.Uncommitted
+        : !HasRemote ? GitProjectState.LocalOnly
+        : Unpushed > 0 ? GitProjectState.NotPushed
+        : Visibility switch
+        {
+            GitHubVisibility.Public => GitProjectState.Public,
+            GitHubVisibility.Private => GitProjectState.Private,
+            _ => GitProjectState.Pushed,
+        };
 
     public DateTimeOffset UpdatedAt { get; init; }
 }

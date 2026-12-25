@@ -10,24 +10,25 @@ using Windows.UI;
 namespace Quotalis.UI.Components;
 
 /// <summary>
-/// soybean-alien's GitHub contribution calendar, laid out like the usage heatmap at its smallest cell size: one column per week,
-/// Sunday on top as on GitHub, in GitHub's dark-mode greens for its five levels. Hover a day to read it, click to pin it.
+/// soybean-alien's GitHub contribution calendar, one column per week, Sunday on top as on GitHub, in four stages from
+/// black (nothing that day) to white. Hover a day to read it, click to pin it.
 /// </summary>
 public sealed class ContributionHeatmap : UserControl
 {
-    private const double CellSize = 11;
+    private const double CellSize = 16;
     private const double Gap = 3;
     private const double Pitch = CellSize + Gap;
 
-    /// <summary>GitHub's dark theme: no contributions, then the four quartiles.</summary>
+    /// <summary>Black for no contributions, then three whites. GitHub's two lowest quartiles share the first white.</summary>
     public static readonly Color[] Palette =
     [
-        Color.FromArgb(0xFF, 0x16, 0x1B, 0x22),
-        Color.FromArgb(0xFF, 0x0E, 0x44, 0x29),
-        Color.FromArgb(0xFF, 0x00, 0x6D, 0x32),
-        Color.FromArgb(0xFF, 0x26, 0xA6, 0x41),
-        Color.FromArgb(0xFF, 0x39, 0xD3, 0x53),
+        Color.FromArgb(0xFF, 0x00, 0x00, 0x00),
+        Color.FromArgb(0xFF, 0x80, 0x80, 0x80),
+        Color.FromArgb(0xFF, 0xBF, 0xBF, 0xBF),
+        Color.FromArgb(0xFF, 0xFF, 0xFF, 0xFF),
     ];
+
+    private static int Stage(int level) => level <= 1 ? Math.Max(0, level) : Math.Min(level - 1, 3);
 
     private static readonly SolidColorBrush[] Brushes = Palette.Select(c => new SolidColorBrush(c)).ToArray();
 
@@ -39,7 +40,7 @@ public sealed class ContributionHeatmap : UserControl
         RadiusX = 3,
         RadiusY = 3,
         StrokeThickness = 1.5,
-        Stroke = new SolidColorBrush(Colors.White),
+        Stroke = (Brush)Application.Current.Resources["AccentBrush"],
         Visibility = Visibility.Collapsed,
         IsHitTestVisible = false,
     };
@@ -100,7 +101,7 @@ public sealed class ContributionHeatmap : UserControl
                 Height = CellSize,
                 RadiusX = 2,
                 RadiusY = 2,
-                Fill = Brushes[Math.Clamp(day.Level, 0, Brushes.Length - 1)],
+                Fill = Brushes[Stage(day.Level)],
                 IsHitTestVisible = false,
             };
             Canvas.SetLeft(cell, column * Pitch);
