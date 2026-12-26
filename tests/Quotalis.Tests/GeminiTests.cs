@@ -72,7 +72,7 @@ public class GeminiTests
     [InlineData("gemini-4-neon-medium", 3, 15, 0.15)]
     [InlineData("gemini-4-hydrogen-high", 1.5, 7.5, 0.075)]
     [InlineData("gemini-4-carbon-xhigh", 4, 20, 0.20)]
-    [InlineData("claude-sonnet-5-5-low", 2, 10, 0.20)]
+    [InlineData("claude-sonnet-5-5-low", 2, 10, 0.10)]
     public void Prices_the_model_whatever_effort_was_chosen(string model, double input, double output, double cacheRead)
     {
         var estimate = Pricing.Estimate(model, new TokenCounts(1_000_000, 1_000_000, 0, 0, 1_000_000));

@@ -4,6 +4,18 @@ All notable changes to Quotalis (called Claudex before 0.7.0) are documented her
 
 ## [Unreleased]
 
+## [0.13.2] - 2026-12-26
+
+### Fixed
+
+- **Claude Opus 5.6 and Fable 5.2 are priced** at Anthropic's list rates, so today, week, month and lifetime include them; before, they counted as $0. Past days are corrected too.
+- Sonnet 5.5's cache reads use Anthropic's $0.10 per million tokens, not $0.20. Sonnet 5.6 is priced as well.
+
+### Documentation
+
+- The picture for shared links shows the split view, Usage and GitHub side by side, with sample data.
+- The README's screenshots and animation show the larger Usage title.
+
 ## [0.13.1] - 2026-12-25
 
 ### Changed

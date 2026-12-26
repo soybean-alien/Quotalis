@@ -8,6 +8,10 @@ Quotalis for Linux. Format: [Keep a Changelog](https://keepachangelog.com), vers
 - Routine changes no longer count as uncommitted work (same rules as the Windows app): numbers, dates or colours only in documents and images, spacing or line endings only, files marked `linguist-generated`, and files whose last three commits share one subject. The repository lines show only real changes; "clean" means nothing real is left.
 - The saved state of each Codex log keeps the reasoning effort of the newest turn (same change as the Windows app; nothing new is shown).
 
+### Fixed
+- **Claude Opus 5.6 and Fable 5.2 are priced** at Anthropic's list rates, so today, week, month and lifetime include them; before, they counted as $0. Past days are corrected too.
+- Sonnet 5.5's cache reads use Anthropic's $0.10 per million tokens, not $0.20. Sonnet 5.6 is priced as well.
+
 ## [0.1.2]
 
 ### Changed

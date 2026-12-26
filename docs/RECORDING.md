@@ -1,6 +1,6 @@
 # Recording the island
 
-The README media (`docs/assets/hero.gif` and the screenshots) are generated from the app's own offscreen renders, so they are reproducible and never show personal data. The banner and social preview (`banner.png`, `social-preview.png`) are drawn from `tools/banner/banner.html` with sample numbers:
+The README media (`docs/assets/hero.gif` and the screenshots) are generated from the app's own offscreen renders, so they are reproducible and never show personal data. The picture for shared links (`social-preview.png`, 1280x640, under 1 MB) is the top of the `13-split` render on black. The banner (`banner.png`) is drawn from `tools/banner/banner.html` with sample numbers:
 
 ```powershell
 Quotalis.exe --demo --snapshot=C:\temp\shots --culture=en-US

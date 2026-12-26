@@ -4,7 +4,7 @@
 
 <p align="center"><img src="docs/assets/Quotalis-Stack.svg" alt="Built with C# 96.8%, PowerShell 1.7% (GitHub language breakdown)"></p>
 
-Claude, Codex & Gemini plan limits in one capsule at the top of your Windows screen; all three side by side with reset times, estimated API cost for today, week, month & lifetime, every project's Git state by color, no account or telemetry, built with Anthrop\\c's Claude Opus 5.6, Opus 5.5 & Fable 5.2, plus OpenAI's Codex, 484 automated tests pass.
+Claude, Codex & Gemini plan limits in one capsule at the top of your Windows screen; all three side by side with reset times, estimated API cost for today, week, month & lifetime, every project's Git state by color, no account or telemetry, built with Anthrop\\c's Claude Opus 5.6, Opus 5.5 & Fable 5.2, plus OpenAI's Codex, 489 automated tests pass.
 
 | Checking each tool by itself | With Quotalis |
 |---|---|

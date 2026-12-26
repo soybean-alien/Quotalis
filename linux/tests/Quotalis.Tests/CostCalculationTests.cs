@@ -36,6 +36,25 @@ public class CostCalculationTests
     }
 
     [Theory]
+    // Anthropic's list prices: input, output, 5-minute cache write, 1-hour cache write, cache read.
+    [InlineData("claude-opus-5-6", 4, 20, 5, 8, 0.20)]
+    [InlineData("claude-opus-5-5", 4, 20, 5, 8, 0.20)]
+    [InlineData("claude-fable-5-2", 8, 40, 10, 16, 0.20)]
+    [InlineData("claude-sonnet-5-6", 2, 10, 2.5, 4, 0.10)]
+    [InlineData("claude-sonnet-5-5", 2, 10, 2.5, 4, 0.10)]
+    public void Prices_every_token_kind_at_the_published_rate(
+        string model, double input, double output, double write5m, double write1h, double read)
+    {
+        const long million = 1_000_000;
+
+        Assert.Equal((decimal)input, UsdPricing.Estimate(model, new TokenCounts(million, 0, 0, 0, 0)).ValueUsd);
+        Assert.Equal((decimal)output, UsdPricing.Estimate(model, new TokenCounts(0, million, 0, 0, 0)).ValueUsd);
+        Assert.Equal((decimal)write5m, UsdPricing.Estimate(model, new TokenCounts(0, 0, million, 0, 0)).ValueUsd);
+        Assert.Equal((decimal)write1h, UsdPricing.Estimate(model, new TokenCounts(0, 0, 0, million, 0)).ValueUsd);
+        Assert.Equal((decimal)read, UsdPricing.Estimate(model, new TokenCounts(0, 0, 0, 0, million)).ValueUsd);
+    }
+
+    [Theory]
     [InlineData("claude-haiku-4-5-20251001", 1)]
     [InlineData("claude-sonnet-4-20250514", 3)]
     [InlineData("claude-opus-4-1-20250805", 15)]
