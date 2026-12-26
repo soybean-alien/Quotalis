@@ -4,6 +4,18 @@ All notable changes to Quotalis (called Claudex before 0.7.0) are documented her
 
 ## [Unreleased]
 
+## [0.13.1] - 2026-12-25
+
+### Changed
+
+- **The Usage page's title matches the GitHub page's**: the same size, bold Inter and white.
+
+### Documentation
+
+- The README's description of the language panel gives GitHub's current figures: C# 96.8% and PowerShell 1.7%.
+- The README opens with what Quotalis does and a table comparing it with checking each tool by itself.
+- The README's title is green, and the picture for shared links matches the banner (Claude, Codex and Gemini).
+
 ## [0.13.0] - 2026-12-25
 
 ### Added
