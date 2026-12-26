@@ -254,11 +254,18 @@ Snapshots, the README media & releasing: [docs/DEVELOPMENT.md](docs/DEVELOPMENT.
 
 No dates; priorities follow feedback.
 
-## Credits & AI disclosure
-- Made by **soybean_alien**. Licensed under the **MIT License** (see [LICENSE](LICENSE)).
+## Declaration of GenAI usage
+
+All ideas and decisions steered by soybean_alien in cooperation with:
+
+- **Claude (Opus 5.6 / Opus 5.5 / Fable 5.2):** Opus 5.6 made the GitHub page with project colors & split view, following the session open in Claude, Gemini in the pill's combined line & the newest Claude prices (0.12.0 to 0.13.2). Opus 5.5 made the claude.ai plan limits, estimated costs, the usage graph, the Today slide, the Gemini column, the list of every Git project, the routine-changes filter, Quotalis for Linux, the icon & the banner (up to 0.11.0). Fable 5.2 made the tracking of Codex's reasoning effort (0.8.1).
+- **Sol 6.2 (Codex):** the ChatGPT sign-in & plan usage card (0.5.15), automatic OpenAI list prices & the removal of the old Codex hook (0.10.3).
+- **Gemini Neon:** research into where Antigravity keeps its plan usage, which the Gemini percentages are built on (0.10.0).
+
+## License
+
+- Licensed under the **MIT License** (see [LICENSE](LICENSE)).
 - Third-party components keep their own licenses: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 - Built on [.NET 10](https://github.com/dotnet/runtime) & [WinUI 3 / Windows App SDK](https://github.com/microsoft/WindowsAppSDK).
 - Claude is a trademark of Anthropic, Codex & ChatGPT of OpenAI, Gemini & Antigravity of Google & GitHub of GitHub, Inc. Quotalis is an unofficial project & isn't affiliated with or endorsed by any of them. Claude Code, Codex, Gemini & GitHub are shown with the Claude, OpenAI, Google Gemini & GitHub marks (from Simple Icons, CC0).
-- **AI disclosure:** Quotalis was designed with & written by **Claude Code (Anthropic: Claude Opus 5.5, Claude Opus 5.6 & Claude Fable 5.2)**, with some releases by **Codex (OpenAI)**, directed & tested in the real app by the author on Windows 11. The Linux edition was tested in a virtual machine with made-up usage.
-
-The design follows an [Apple design analysis](docs/design/apple-design-analysis.md), the [Taste Skill](https://github.com/Leonxlnx/taste-skill) & the [Vercel Web Interface Guidelines](https://github.com/vercel-labs/web-interface-guidelines).
+- The design follows an [Apple design analysis](docs/design/apple-design-analysis.md), the [Taste Skill](https://github.com/Leonxlnx/taste-skill) & the [Vercel Web Interface Guidelines](https://github.com/vercel-labs/web-interface-guidelines).
