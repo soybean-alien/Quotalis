@@ -6,6 +6,10 @@
 
 Claude, Codex & Gemini plan limits in one capsule at the top of your Windows screen; all three side by side with reset times, estimated API cost for today, week, month & lifetime, every project's Git state by color, no account or telemetry, built with Anthrop\\c's Claude Opus 5.6, Opus 5.5 & Fable 5.2, plus OpenAI's Codex, 489 automated tests pass.
 
+## Why it exists
+
+The idea for this came from daily use of Claude Code & Codex. I wanted something small that shows how much of my 5-hour & weekly limits I've used, as close to real time as possible, without it eating into those limits. My first try had projections, which were just confusing to me; I only want to glance at what each model has used. I also like to click a day in the usage graph so its numbers stay up while I write them in my notebook. Then the projects piled up & I wanted one list of which ones have commits & which aren't merged yet. If this sounds like something you've wished for, this app was designed for myself, but I'm sharing it with you:
+
 | Checking each tool by itself | With Quotalis |
 |---|---|
 | Limits are in three places: [Claude Code's `/usage`](https://code.claude.com/docs/en/costs), [Codex's Settings > Usage or `/status`](https://help.openai.com/en/articles/11369540-codex-usage-limits) & [Antigravity's `/usage`](https://antigravity.google/docs/cli/commands/usage.md) | All three side by side with reset times, at the top of your screen |
