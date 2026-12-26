@@ -1,4 +1,3 @@
-using Microsoft.UI.Text;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Markup;
@@ -31,10 +30,7 @@ public sealed class GitHubTitle : UserControl
                 new TextBlock
                 {
                     Text = "GitHub",
-                    FontFamily = (FontFamily)Application.Current.Resources["InterFont"],
-                    FontWeight = FontWeights.Bold,
-                    FontSize = 26,
-                    Foreground = white,
+                    Style = (Style)Application.Current.Resources["PageTitleTextStyle"],
                     VerticalAlignment = VerticalAlignment.Center,
                 },
             },
