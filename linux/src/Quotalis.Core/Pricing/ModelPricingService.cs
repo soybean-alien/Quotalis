@@ -52,14 +52,18 @@ public sealed class PricingOverrides
 /// </summary>
 public sealed class ModelPricingService
 {
-    // Anthropic list prices (USD / MTok). Cache writes are 1.25x (5 min) and 2x (1 h) of input;
+    // Anthropic list prices (USD / MTok; platform.claude.com/docs/en/about-claude/pricing, December 25, 2026).
+    // Cache writes are 1.25x (5 min) and 2x (1 h) of input;
     // cache reads 0.1x unless a model publishes its own rate.
     private static readonly (string Prefix, ModelPrice Price)[] BuiltIn =
     [
+        ("claude-fable-5-2", new ModelPrice { Input = 8m, Output = 40m, CacheRead = 0.20m }),
+        ("claude-mythos-5-2", new ModelPrice { Input = 8m, Output = 40m, CacheRead = 0.20m }),
         ("claude-fable-5-1", new ModelPrice { Input = 10m, Output = 50m, CacheRead = 0.25m }),
         ("claude-mythos-5-1", new ModelPrice { Input = 10m, Output = 50m, CacheRead = 0.25m }),
         ("claude-fable-5", new ModelPrice { Input = 10m, Output = 50m, CacheRead = 1m }),
         ("claude-mythos-5", new ModelPrice { Input = 10m, Output = 50m, CacheRead = 1m }),
+        ("claude-opus-5-6", new ModelPrice { Input = 4m, Output = 20m, CacheRead = 0.20m }),
         ("claude-opus-5-5", new ModelPrice { Input = 4m, Output = 20m, CacheRead = 0.20m }),
         ("claude-opus-5", new ModelPrice { Input = 5m, Output = 25m }),
         ("claude-opus-4-8", new ModelPrice { Input = 5m, Output = 25m }),
@@ -69,7 +73,8 @@ public sealed class ModelPricingService
         ("claude-opus-4-1", new ModelPrice { Input = 15m, Output = 75m }),
         ("claude-opus-4-0", new ModelPrice { Input = 15m, Output = 75m }),
         ("claude-opus-4", new ModelPrice { Input = 15m, Output = 75m }),
-        ("claude-sonnet-5-5", new ModelPrice { Input = 2m, Output = 10m, CacheRead = 0.20m }),
+        ("claude-sonnet-5-6", new ModelPrice { Input = 2m, Output = 10m, CacheRead = 0.10m }),
+        ("claude-sonnet-5-5", new ModelPrice { Input = 2m, Output = 10m, CacheRead = 0.10m }),
         ("claude-sonnet-5", new ModelPrice { Input = 2m, Output = 10m }),
         ("claude-sonnet-4-6", new ModelPrice { Input = 3m, Output = 15m }),
         ("claude-sonnet-4-5", new ModelPrice { Input = 3m, Output = 15m }),

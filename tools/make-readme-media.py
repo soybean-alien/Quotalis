@@ -10,8 +10,8 @@ Writes to docs/assets/:
     crossfades (the live app morphs with springs instead; see docs/RECORDING.md to record that)
   - hero.png: the expanded usage view on the same stage
 The stage and captions follow the Risograph design language (cream stock, Instrument Serif in navy ink); captions
-are drawn by tools/banner/caption.html in a headless Chrome or Edge. The banner and social preview come from
-tools/banner/render.ps1 (no app renders needed).
+are drawn by tools/banner/caption.html in a headless Chrome or Edge. The banner comes from
+tools/banner/render.ps1 (no app renders needed); the social preview is described in docs/RECORDING.md.
 """
 
 import shutil
