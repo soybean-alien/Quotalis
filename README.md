@@ -258,9 +258,45 @@ No dates; priorities follow feedback.
 
 All ideas and decisions steered by soybean_alien in cooperation with:
 
-- **Claude (Opus 5.6 / Opus 5.5 / Fable 5.2):** Opus 5.6 made the GitHub page with project colors & split view, following the session open in Claude, Gemini in the pill's combined line & the newest Claude prices (0.12.0 to 0.13.2). Opus 5.5 made the claude.ai plan limits, estimated costs, the usage graph, the Today slide, the Gemini column, the list of every Git project, the routine-changes filter, Quotalis for Linux, the icon & the banner (up to 0.11.0). Fable 5.2 made the tracking of Codex's reasoning effort (0.8.1).
-- **Sol 6.2 (Codex):** the ChatGPT sign-in & plan usage card (0.5.15), automatic OpenAI list prices & the removal of the old Codex hook (0.10.3).
-- **Gemini Neon:** research into where Antigravity keeps its plan usage, which the Gemini percentages are built on (0.10.0).
+### Claude Opus 5.5
+
+- **Plan limits:** Claude & Codex plan bars, the claude.ai sign-in & banked resets
+- **Costs:** API prices, plus week, month & lifetime totals
+- **Usage graph:** days colored by tool, pinned days, usage by hour & peak hours
+- **Capsule:** the Today slide, the rotation & the usage strip
+- **Gemini:** its column, live plan usage, prices & the Google sign-in
+- **Git:** the list of every project, uncommitted files, contribution graph & routine-changes filter
+- **Updates:** the in-app updater, release scripts & privacy scan
+- **Linux:** Quotalis for Linux
+- **Branding:** the rename to Quotalis, icon, banner, language panel & README pictures
+- **Upkeep:** bug fixes, tests & library updates
+- **Since removed:** the Hermes column & Nous wallet
+
+### Claude Opus 5.6
+
+- **GitHub page:** project colors, two columns, split view & following the session open in Claude
+- **Capsule:** Gemini in the combined usage line
+- **Costs:** prices for Opus 5.6, Fable 5.2 & Sonnet 5.6
+- **README:** the opening line, comparison table, green title, newest pictures & this declaration
+
+### Claude Fable 5.2
+
+- **Codex logs:** keeping each session's reasoning effort
+- **Release:** building & publishing 0.8.1
+
+### Sol 6.2 (Codex)
+
+- **Plan limits:** the ChatGPT sign-in & plan usage card
+- **Costs:** automatic OpenAI list prices
+- **Cleanup:** retiring the old Codex hook
+
+### GPT-6 Luna (Codex)
+
+- **Branding:** a white design direction, on paper only
+
+### Gemini 4 Neon (Antigravity)
+
+- **Research:** where Antigravity keeps its plan usage, which the Gemini percentages are built on
 
 ## License
 

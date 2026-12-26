@@ -93,8 +93,24 @@ On Windows, real data needs `QUOTALIS_HOME` set so a development run can't touch
 
 All ideas and decisions steered by soybean_alien in cooperation with:
 
-- **Claude (Opus 5.6 / Opus 5.5 / Fable 5.2):** Opus 5.5 made the Linux edition: the service, terminal screen, Omarchy bar & Waybar modules, setup & packaging, plus the routine-changes filter. Opus 5.6 made the newest Claude prices. Fable 5.2 made the tracking of Codex's reasoning effort.
-- **Sol 6.2 (Codex):** the ChatGPT plan usage reading, carried over from the Windows app.
+### Claude Opus 5.5
+
+- **Service:** reading usage in the background
+- **Screens:** the terminal screen, Omarchy bar & Waybar modules
+- **Setup:** install, removal & packaging
+- **Git:** the routine-changes filter
+
+### Claude Opus 5.6
+
+- **Costs:** prices for Opus 5.6, Fable 5.2 & Sonnet 5.6
+
+### Claude Fable 5.2
+
+- **Codex logs:** keeping each session's reasoning effort
+
+### Sol 6.2 (Codex)
+
+- **Plan limits:** reading ChatGPT plan usage, carried over from the Windows app
 
 ## License
 
