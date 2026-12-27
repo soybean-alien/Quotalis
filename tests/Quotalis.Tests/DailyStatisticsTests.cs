@@ -98,7 +98,7 @@ public class DailyStatisticsTests
     }
 
     [Fact]
-    public void Spend_totals_sum_both_tools_for_this_week_this_month_and_lifetime()
+    public void Spend_totals_sum_both_tools_for_today_this_week_this_month_and_lifetime()
     {
         // Monday 2026-09-28. Opus 5.5 input is $4 per million tokens.
         var time = new FakeTimeProvider(new DateTimeOffset(2026, 9, 28, 12, 0, 0, TimeSpan.Zero));
@@ -113,17 +113,26 @@ public class DailyStatisticsTests
         ]);
 
         var mondayWeeks = history.GetSpendTotals(DayOfWeek.Monday);
+        Assert.Equal(4m + 2m, mondayWeeks.Day);
         Assert.Equal(4m + 2m, mondayWeeks.Week);          // today only: Claude $4 + Codex $2
         Assert.Equal(4m + 2m + 4m, mondayWeeks.Month);    // plus Sunday the 27th
         Assert.Equal(4m + 2m + 4m + 4m, mondayWeeks.Lifetime);
         Assert.False(mondayWeeks.LifetimePartial);
 
-        Assert.Equal(10m, history.GetSpendTotals(DayOfWeek.Sunday).Week); // a Sunday-first week includes the 27th
+        var sundayWeeks = history.GetSpendTotals(DayOfWeek.Sunday);
+        Assert.Equal(10m, sundayWeeks.Week); // a Sunday-first week includes the 27th
+        Assert.Equal(6m, sundayWeeks.Day);   // today never does
 
         history.Ingest([TestData.Event(AiProviderKind.Codex, "unpriced", new DateTimeOffset(2026, 9, 28, 11, 0, 0, TimeSpan.Zero), 500, model: "gpt-7-nova")]);
         var partial = history.GetSpendTotals(DayOfWeek.Monday);
-        Assert.True(partial.WeekPartial && partial.MonthPartial && partial.LifetimePartial);
+        Assert.True(partial.DayPartial && partial.WeekPartial && partial.MonthPartial && partial.LifetimePartial);
         Assert.Equal(6m, partial.Week);
+
+        time.Advance(TimeSpan.FromDays(1)); // a new day starts at zero, the week keeps counting
+        var tuesday = history.GetSpendTotals(DayOfWeek.Monday);
+        Assert.Equal(0m, tuesday.Day);
+        Assert.False(tuesday.DayPartial);
+        Assert.Equal(6m, tuesday.Week);
     }
 
     [Fact]

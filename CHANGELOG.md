@@ -4,6 +4,16 @@ All notable changes to Quotalis (called Claudex before 0.7.0) are documented her
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-12-27
+
+### Added
+
+- **Daily cost total.** The green totals above the usage graph now start with **Daily**, today's estimated API cost for Claude, Codex and Gemini together, followed by This week, This month and Lifetime, evenly spaced.
+
+### Documentation
+
+- The README's screenshots and animation show the four cost totals.
+
 ## [0.13.2] - 2026-12-26
 
 ### Fixed

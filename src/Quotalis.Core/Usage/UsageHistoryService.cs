@@ -154,7 +154,7 @@ public sealed class UsageHistoryService
     }
 
     /// <summary>
-    /// Claude, Codex and Gemini together: this week (from <paramref name="firstDayOfWeek"/>, the same start the usage graph
+    /// Claude, Codex and Gemini together: today, this week (from <paramref name="firstDayOfWeek"/>, the same start the usage graph
     /// uses), this calendar month and every stored day, summed from the daily values the rest of the panel shows.
     /// </summary>
     public SpendTotals GetSpendTotals(DayOfWeek firstDayOfWeek)
@@ -163,8 +163,8 @@ public sealed class UsageHistoryService
         var weekStart = today.AddDays(-(((int)today.DayOfWeek - (int)firstDayOfWeek + 7) % 7));
         var monthStart = new DateOnly(today.Year, today.Month, 1);
 
-        decimal week = 0m, month = 0m, lifetime = 0m;
-        bool weekPartial = false, monthPartial = false, lifetimePartial = false;
+        decimal day = 0m, week = 0m, month = 0m, lifetime = 0m;
+        bool dayPartial = false, weekPartial = false, monthPartial = false, lifetimePartial = false;
         foreach (var row in _db.GetDaily(DateOnly.MinValue, today))
         {
             lifetime += row.ApiValueUsd;
@@ -180,10 +180,18 @@ public sealed class UsageHistoryService
                 week += row.ApiValueUsd;
                 weekPartial |= row.ApiValuePartial;
             }
+
+            if (row.Day == today)
+            {
+                day += row.ApiValueUsd;
+                dayPartial |= row.ApiValuePartial;
+            }
         }
 
         var anyImported = _db.GetImportedDays(DateOnly.MinValue, today).Count > 0;
-        return new SpendTotals(decimal.Round(week, 2), decimal.Round(month, 2), decimal.Round(lifetime, 2), weekPartial, monthPartial, lifetimePartial, anyImported);
+        return new SpendTotals(
+            decimal.Round(day, 2), decimal.Round(week, 2), decimal.Round(month, 2), decimal.Round(lifetime, 2),
+            dayPartial, weekPartial, monthPartial, lifetimePartial, anyImported);
     }
 
     /// <summary>
