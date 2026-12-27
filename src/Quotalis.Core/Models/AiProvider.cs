@@ -103,12 +103,12 @@ public sealed record DailyUsage(
     int Sessions);
 
 /// <summary>
-/// Estimated API equivalent of Claude, Codex and Gemini together, in USD, for the current week, the current month and
-/// every stored day. A flag is set when some tokens in that range have no list price (the value covers the rest).
+/// Estimated API equivalent of Claude, Codex and Gemini together, in USD, for today, the current week, the current
+/// month and every stored day. A flag is set when some tokens in that range have no list price (the value covers the rest).
 /// </summary>
-public sealed record SpendTotals(decimal Week, decimal Month, decimal Lifetime, bool WeekPartial, bool MonthPartial, bool LifetimePartial, bool IncludesImported = false)
+public sealed record SpendTotals(decimal Day, decimal Week, decimal Month, decimal Lifetime, bool DayPartial, bool WeekPartial, bool MonthPartial, bool LifetimePartial, bool IncludesImported = false)
 {
-    public static readonly SpendTotals Zero = new(0m, 0m, 0m, false, false, false);
+    public static readonly SpendTotals Zero = new(0m, 0m, 0m, 0m, false, false, false, false);
 }
 
 /// <summary>The tools whose tokens the usage history graph counts.</summary>

@@ -341,6 +341,8 @@ public sealed class UsageViewModel : ObservableObject
 
     private SpendTotals _spend = SpendTotals.Zero;
 
+    public string DayTotalText => DisplayFormat.Usd(_spend.Day);
+
     public string WeekTotalText => DisplayFormat.Usd(_spend.Week);
 
     public string MonthTotalText => DisplayFormat.Usd(_spend.Month);
@@ -358,7 +360,7 @@ public sealed class UsageViewModel : ObservableObject
     public bool HasSpendNote => _spend.IncludesImported;
 
     public string SpendAccessibleText =>
-        $"Estimated API equivalent: this week {WeekTotalText}, this month {MonthTotalText}, lifetime {LifetimeTotalText}{(SpendPartial ? ", partly priced" : string.Empty)}";
+        $"Estimated API equivalent: today {DayTotalText}, this week {WeekTotalText}, this month {MonthTotalText}, lifetime {LifetimeTotalText}{(SpendPartial ? ", partly priced" : string.Empty)}";
 
     public void SetSpendTotals(SpendTotals totals)
     {
@@ -368,6 +370,7 @@ public sealed class UsageViewModel : ObservableObject
         }
 
         _spend = totals;
+        OnPropertyChanged(nameof(DayTotalText));
         OnPropertyChanged(nameof(WeekTotalText));
         OnPropertyChanged(nameof(MonthTotalText));
         OnPropertyChanged(nameof(LifetimeTotalText));

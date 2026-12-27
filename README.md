@@ -13,7 +13,7 @@ The idea for this came from daily use of Claude Code & Codex. I wanted something
 | Checking each tool by itself | With Quotalis |
 |---|---|
 | Limits are in three places: [Claude Code's `/usage`](https://code.claude.com/docs/en/costs), [Codex's Settings > Usage or `/status`](https://help.openai.com/en/articles/11369540-codex-usage-limits) & [Antigravity's `/usage`](https://antigravity.google/docs/cli/commands/usage.md) | All three side by side with reset times, at the top of your screen |
-| No combined cost for all three | One estimated API cost for this week, this month & lifetime |
+| No combined cost for all three | One estimated API cost for today, this week, this month & lifetime |
 | Git is checked one project at a time | Every project in one list, colored by where its latest version lives |
 
 [![CI](https://github.com/soybean-alien/Quotalis/actions/workflows/ci.yml/badge.svg)](https://github.com/soybean-alien/Quotalis/actions/workflows/ci.yml)
@@ -58,7 +58,7 @@ For every tool, today's **fresh tokens** come with the full breakdown (input, ca
 ### Money & history
 
 - **Estimated API equivalent** per tool for today, in bold green, at public list prices (adjustable in `pricing.json`).
-- **Running totals in green:** this week, this month & lifetime, for all three tools together.
+- **Running totals in green:** today, this week, this month & lifetime, for all three tools together.
 - **A 26-week usage graph** where each day takes the colour of the tool you used most. Hover a day for each tool's tokens & cost; click to keep it on screen.
 - **Usage by hour** over the last 28 days, with Anthropic's peak hours shaded (adjustable), your peak-hour share & how fast Claude's 5-hour limit drains per dollar in & out of peak hours.
 - **The usage strip:** turn on "Always display usage" & the island rests as a slim strip with plan usage, totals & the graph.
@@ -280,7 +280,7 @@ All ideas and decisions steered by soybean_alien in cooperation with:
 
 - **GitHub page:** project colors, two columns, split view & following the session open in Claude
 - **Capsule:** Gemini in the combined usage line
-- **Costs:** prices for Opus 5.6, Fable 5.2 & Sonnet 5.6
+- **Costs:** the daily total, plus prices for Opus 5.6, Fable 5.2 & Sonnet 5.6
 - **README:** the opening line, comparison table, green title, newest pictures & this declaration
 
 ### Claude Fable 5.2

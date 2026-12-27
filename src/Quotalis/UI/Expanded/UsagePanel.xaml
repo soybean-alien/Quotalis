@@ -17,25 +17,31 @@
                                    ViewModel="{x:Bind ViewModel.Gemini}" Visibility="{x:Bind ViewModel.ShowGemini, Mode=OneWay}" />
         </Grid>
 
-        <!-- Running totals of Claude, Codex and Gemini together: this week, this month, lifetime. -->
+        <!-- Running totals of Claude, Codex and Gemini together: today, this week, this month, lifetime. -->
         <StackPanel Margin="0,22,0,0" Spacing="2" AutomationProperties.Name="{x:Bind ViewModel.SpendAccessibleText, Mode=OneWay}">
             <Grid ColumnSpacing="8">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
                 <StackPanel HorizontalAlignment="Center">
+                    <TextBlock Text="{x:Bind ViewModel.DayTotalText, Mode=OneWay}" Style="{StaticResource FigureTextStyle}" FontSize="22" FontWeight="Bold"
+                               Foreground="{StaticResource SuccessBrush}" HorizontalAlignment="Center" />
+                    <TextBlock Text="Daily" Style="{StaticResource CaptionTextStyle}" HorizontalAlignment="Center" />
+                </StackPanel>
+                <StackPanel Grid.Column="1" HorizontalAlignment="Center">
                     <TextBlock Text="{x:Bind ViewModel.WeekTotalText, Mode=OneWay}" Style="{StaticResource FigureTextStyle}" FontSize="22" FontWeight="Bold"
                                Foreground="{StaticResource SuccessBrush}" HorizontalAlignment="Center" />
                     <TextBlock Text="This week" Style="{StaticResource CaptionTextStyle}" HorizontalAlignment="Center" />
                 </StackPanel>
-                <StackPanel Grid.Column="1" HorizontalAlignment="Center">
+                <StackPanel Grid.Column="2" HorizontalAlignment="Center">
                     <TextBlock Text="{x:Bind ViewModel.MonthTotalText, Mode=OneWay}" Style="{StaticResource FigureTextStyle}" FontSize="22" FontWeight="Bold"
                                Foreground="{StaticResource SuccessBrush}" HorizontalAlignment="Center" />
                     <TextBlock Text="This month" Style="{StaticResource CaptionTextStyle}" HorizontalAlignment="Center" />
                 </StackPanel>
-                <StackPanel Grid.Column="2" HorizontalAlignment="Center">
+                <StackPanel Grid.Column="3" HorizontalAlignment="Center">
                     <TextBlock Text="{x:Bind ViewModel.LifetimeTotalText, Mode=OneWay}" Style="{StaticResource FigureTextStyle}" FontSize="22" FontWeight="Bold"
                                Foreground="{StaticResource SuccessBrush}" HorizontalAlignment="Center" />
                     <TextBlock Text="Lifetime" Style="{StaticResource CaptionTextStyle}" HorizontalAlignment="Center" />
